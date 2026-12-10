@@ -46,14 +46,14 @@ public class EntityNull extends EntityLiving {
             guarda(bersaglio);
             motionY = 0;
             if (--conto <= 0) {
-                if (bersaglio.isEntityAlive()) McMistery.network.sendTo(new PacketCrash(), bersaglio);
+                if (bersaglio.isEntityAlive()) NullEvents.crash(bersaglio);
                 setDead();
             }
             return;
         }
         EntityPlayer p = worldObj.getClosestPlayerToEntity(this, 64.0D);
         if (p != null) guarda(p);
-        if (++vita > 1200 || (p != null && p.getDistanceToEntity(this) < 16.0F)) svanisci();
+        if (++vita > 1200 || (p != null && p.getDistanceToEntity(this) < 3.0F)) svanisci();
     }
 
     private void svanisci() {

@@ -61,7 +61,9 @@ public class McMistery {
         GameRegistry.registerBlock(bloccoNullo, "blocco_nullo");
         EntityRegistry.registerModEntity(EntityNull.class, "Null", 1, this, 80, 3, true);
         network.registerMessage(PacketCrash.Handler.class, PacketCrash.class, 1, Side.CLIENT);
-        FMLCommonHandler.instance().bus().register(new NullEvents());
+        NullEvents eventi = new NullEvents();
+        FMLCommonHandler.instance().bus().register(eventi);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(eventi);
         proxy.init();
     }
 }
