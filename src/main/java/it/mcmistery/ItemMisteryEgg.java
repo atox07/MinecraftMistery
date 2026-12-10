@@ -14,14 +14,24 @@ public class ItemMisteryEgg extends Item {
     @SideOnly(Side.CLIENT)
     private IIcon overlay;
 
-    public ItemMisteryEgg() {
-        setUnlocalizedName("mcmistery.uovoEndermanBianco");
+    private final boolean isNull;
+
+    public ItemMisteryEgg(boolean isNull) {
+        this.isNull = isNull;
+        setUnlocalizedName(isNull ? "mcmistery.uovoNull" : "mcmistery.uovoEndermanBianco");
     }
 
     @Override
     public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z,
             int side, float hitX, float hitY, float hitZ) {
-        if (!world.isRemote) {
+        if (!world.isRemote && isNull) {
+            EntityNull n = new EntityNull(world);
+            n.setPosition(x + Facing.offsetsXForSide[side] + 0.5D, y + Facing.offsetsYForSide[side],
+                    z + Facing.offsetsZForSide[side] + 0.5D);
+            // accovacciato: prova subito il jumpscare
+            if (player.isSneaking()) n.jumpscare((net.minecraft.entity.player.EntityPlayerMP) player);
+            world.spawnEntityInWorld(n);
+        } else if (!world.isRemote) {
             EntityWhiteEnderman e = new EntityWhiteEnderman(world);
             e.setLocationAndAngles(x + Facing.offsetsXForSide[side] + 0.5D, y + Facing.offsetsYForSide[side],
                     z + Facing.offsetsZForSide[side] + 0.5D, world.rand.nextFloat() * 360.0F, 0);
@@ -55,6 +65,7 @@ public class ItemMisteryEgg extends Item {
     @Override
     @SideOnly(Side.CLIENT)
     public int getColorFromItemStack(ItemStack stack, int pass) {
+        if (isNull) return pass == 0 ? 0x111111 : 0xFF0000;
         return pass == 0 ? 0xFFFFFF : 0x00E640;
     }
 }

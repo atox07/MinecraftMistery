@@ -1,3 +1,6 @@
 entity.mcmistery.EndermanBianco.name=Enderman Bianco
 itemGroup.mcmistery=Minecraft Mistery
 item.mcmistery.uovoEndermanBianco.name=Uovo di Enderman Bianco
+entity.mcmistery.Null.name=null
+item.mcmistery.uovoNull.name=Uovo di NULL
+tile.mcmistery.bloccoNullo.name=Blocco Nullo

@@ -2,6 +2,8 @@ package it.mcmistery;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.ai.attributes.AttributeModifier;
+import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -13,6 +15,11 @@ public class EntityWhiteEnderman extends EntityMob {
     private static final int DURATA = 100;      // 5 secondi
     private static final int INTERVALLO = 9;    // 10 teletrasporti prima di quello finale
     private static final int ALTEZZA_NUVOLE = 140;
+
+    // Stesso scatto dell'Enderman vanilla quando insegue
+    private static final AttributeModifier SCATTO = new AttributeModifier(
+            java.util.UUID.fromString("7a1d3c52-9b0e-4f6a-8c21-5e4b9d2f1a77"),
+            "Scatto Enderman Bianco", 6.2D, 0).setSaved(false);
 
     private EntityPlayerMP vittima;
     private int timer;
@@ -29,7 +36,7 @@ public class EntityWhiteEnderman extends EntityMob {
     protected void applyEntityAttributes() {
         super.applyEntityAttributes();
         getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(60.0D);
-        getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(0.32D);
+        getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(0.3D);
         getEntityAttribute(SharedMonsterAttributes.followRange).setBaseValue(32.0D);
     }
 
@@ -68,6 +75,11 @@ public class EntityWhiteEnderman extends EntityMob {
 
     @Override
     public void onLivingUpdate() {
+        if (!worldObj.isRemote) {
+            IAttributeInstance velocita = getEntityAttribute(SharedMonsterAttributes.movementSpeed);
+            velocita.removeModifier(SCATTO);
+            if (entityToAttack != null && vittima == null) velocita.applyModifier(SCATTO);
+        }
         super.onLivingUpdate();
         if (worldObj.isRemote) {
             for (int i = 0; i < 2; i++) {

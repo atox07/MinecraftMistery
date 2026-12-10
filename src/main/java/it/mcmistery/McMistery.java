@@ -1,5 +1,6 @@
 package it.mcmistery;
 
+import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.SidedProxy;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
@@ -8,6 +9,7 @@ import cpw.mods.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import cpw.mods.fml.common.registry.EntityRegistry;
 import cpw.mods.fml.common.registry.GameRegistry;
 import cpw.mods.fml.relauncher.Side;
+import net.minecraft.block.Block;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.item.Item;
@@ -31,10 +33,12 @@ public class McMistery {
         }
     };
     public static Item uovo;
+    public static Item uovoNull;
+    public static Block bloccoNullo;
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
-        uovo = new ItemMisteryEgg().setCreativeTab(TAB);
+        uovo = new ItemMisteryEgg(false).setCreativeTab(TAB);
         GameRegistry.registerItem(uovo, "uovo_enderman_bianco");
 
         network = NetworkRegistry.INSTANCE.newSimpleChannel(MODID);
@@ -51,6 +55,13 @@ public class McMistery {
                 EntityRegistry.addSpawn(EntityWhiteEnderman.class, 1, 1, 1, EnumCreatureType.monster, biome);
             }
         }
+        uovoNull = new ItemMisteryEgg(true).setCreativeTab(TAB);
+        GameRegistry.registerItem(uovoNull, "uovo_null");
+        bloccoNullo = new BlockNull().setCreativeTab(TAB);
+        GameRegistry.registerBlock(bloccoNullo, "blocco_nullo");
+        EntityRegistry.registerModEntity(EntityNull.class, "Null", 1, this, 80, 3, true);
+        network.registerMessage(PacketCrash.Handler.class, PacketCrash.class, 1, Side.CLIENT);
+        FMLCommonHandler.instance().bus().register(new NullEvents());
         proxy.init();
     }
 }
