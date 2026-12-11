@@ -12,12 +12,13 @@ public class ClientProxy extends CommonProxy {
     private final CrashHandler crashHandler = new CrashHandler();
 
     @Override
-    public void crash() {
-        crashHandler.richiesto = true;
+    public void crash(int tipo) {
+        crashHandler.richiesto = tipo;
     }
 
     @Override
     public void init() {
+        RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityError.class, new RenderError());
         RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityIntruder.class, new RenderIntruder());
         RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityWither4.class, new RenderWither4());
         RenderingRegistry.registerEntityRenderingHandler(EntityNull.class, new RenderNull());

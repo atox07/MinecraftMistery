@@ -72,6 +72,10 @@ public class McMistery {
         GameRegistry.registerItem(uovoIntruder, "uovo_intruder");
         EntityRegistry.registerModEntity(EntityIntruder.class, "TheIntruder", 3, this, 80, 3, true);
         FMLCommonHandler.instance().bus().register(new IntruderEvents());
+        Item uovoError = new ItemErrorEgg().setCreativeTab(TAB);
+        GameRegistry.registerItem(uovoError, "uovo_error");
+        EntityRegistry.registerModEntity(EntityError.class, "Error", 4, this, 96, 3, true);
+        FMLCommonHandler.instance().bus().register(new ErrorEvents());
         proxy.init();
     }
 }

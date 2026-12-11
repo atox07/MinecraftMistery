@@ -16,6 +16,14 @@ public class GuiFakeCrash extends GuiScreen {
         "null",
     };
 
+    private final String[] righe;
+
+    public GuiFakeCrash(int tipo) {
+        righe = tipo == 0 ? RIGHE : new String[] {
+            "Client error",
+            "The game broke! [java.lang.ArrayIndexOutOfBoundsException: 2]"};
+    }
+
     @Override
     @SuppressWarnings("unchecked")
     public void initGui() {
@@ -34,8 +42,8 @@ public class GuiFakeCrash extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawRect(0, 0, width, height, 0xFF000000);
-        for (int i = 0; i < RIGHE.length; i++) {
-            drawString(fontRendererObj, RIGHE[i], 20, 20 + i * 12, 0xFFFFFF);
+        for (int i = 0; i < righe.length; i++) {
+            drawString(fontRendererObj, righe[i], 20, 20 + i * 12, 0xFFFFFF);
         }
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
