@@ -32,9 +32,9 @@ public class NullEvents {
     private static final String[][] CARTELLI = {
         {"", "null", "", ""},
         {"", "null", "null", ""},
-        {"AIUTO", "sono bloccato", "lui mi tiene qui", "- Herobrine"},
-        {"non guardarlo", "mi ha cancellato", "", "- Herobrine"},
-        {"liberami", "", "", "- H"},
+        {"HELP", "I am trapped", "he keeps me here", "- Herobrine"},
+        {"do not look", "he erased me", "", "- Herobrine"},
+        {"free me", "", "", "- H"},
     };
 
     private static final int TRAPPOLA = 1500;   // circa 25 minuti

@@ -19,6 +19,8 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public void init() {
+        RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityE303.class, new RenderE303());
+        RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityHerobrine.class, new RenderHerobrine());
         RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityBloodCreeper.class, new RenderBloodCreeper());
         RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityNegative.class, new RenderNegative());
         NegativeOverlay negativo = new NegativeOverlay();

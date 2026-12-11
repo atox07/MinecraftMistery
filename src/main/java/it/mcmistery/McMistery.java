@@ -90,6 +90,14 @@ public class McMistery {
         GameRegistry.registerItem(uovoSangue, "uovo_sangue");
         EntityRegistry.registerModEntity(EntityBloodCreeper.class, "BloodCreeper", 7, this, 80, 3, true);
         FMLCommonHandler.instance().bus().register(new BloodEvents());
+        Item uovoHero = new ItemHeroEgg().setCreativeTab(TAB);
+        GameRegistry.registerItem(uovoHero, "uovo_herobrine");
+        EntityRegistry.registerModEntity(EntityHerobrine.class, "Herobrine", 8, this, 96, 3, true);
+        FMLCommonHandler.instance().bus().register(new HeroEvents());
+        Item uovo303 = new ItemE303Egg().setCreativeTab(TAB);
+        GameRegistry.registerItem(uovo303, "uovo_entity303");
+        EntityRegistry.registerModEntity(EntityE303.class, "Entity303", 9, this, 96, 3, true);
+        FMLCommonHandler.instance().bus().register(new E303Events());
         proxy.init();
     }
 }

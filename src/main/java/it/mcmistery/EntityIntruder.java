@@ -12,6 +12,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
@@ -38,6 +39,10 @@ public class EntityIntruder extends EntityCreature {
     private int pausaVicino;
     private int vita;
     private float scalaApplicata = 1.0F;
+    /** false = armato di spada di diamante, ti insegue e ti colpisce; true = mangia blocchi e cresce. */
+    private boolean gigante;
+    private int pausaAttacco = 100; // all'inizio non colpisce subito
+    private int fuga;
     private int shift;          // tick rimasti di comportamento "shift"
     private boolean shiftRapido; // su e giu' a ripetizione, come fanno i giocatori
     private int distratto;      // tick in cui guarda altrove
@@ -50,6 +55,16 @@ public class EntityIntruder extends EntityCreature {
         stepHeight = 0.6F;
         getNavigator().setAvoidsWater(true);
         tasks.addTask(0, new EntityAISwimming(this));
+    }
+
+    /** Va chiamato subito dopo la creazione. */
+    public void configura(boolean gigante) {
+        this.gigante = gigante;
+        if (!gigante) {
+            setCurrentItemOrArmor(0, new ItemStack(Items.diamond_sword));
+            getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(40.0D);
+            setHealth(40.0F);
+        }
     }
 
     @Override
@@ -118,8 +133,9 @@ public class EntityIntruder extends EntityCreature {
                 rotationYaw = renderYawOffset = yaw;
             }
         }
+        if (!gigante) colpisci(p);
         if (pausaAssorbimento > 0) pausaAssorbimento--;
-        else if (!inMovimento && --attesaMorso <= 0) {
+        else if (gigante && !inMovimento && --attesaMorso <= 0) {
             assorbi();
             attesaMorso = 4 + rand.nextInt(17); // ritmo irregolare
         }
@@ -157,8 +173,34 @@ public class EntityIntruder extends EntityCreature {
         }
     }
 
+    /** Con la spada: se sei a portata ti colpisce, anche mentre e' fermo. */
+    private void colpisci(EntityPlayer p) {
+        if (pausaAttacco > 0) pausaAttacco--;
+        if (p == null || pausaAttacco > 0 || p.capabilities.isCreativeMode || p.getDistanceToEntity(this) > 2.6F
+                || !canEntityBeSeen(p) || worldObj.difficultySetting.getDifficultyId() == 0) return;
+        if (rand.nextInt(25) != 0) return; // solo ogni tanto, a caso
+        swingItem();
+        if (rand.nextInt(10) < 7) { // a volte fa solo il gesto
+            p.attackEntityFrom(DamageSource.causeMobDamage(this), 7.0F); // come una spada di diamante
+        }
+        // un tocco e si allontana
+        pausaAttacco = 100 + rand.nextInt(300);
+        fuga = 40 + rand.nextInt(60);
+    }
+
     /** Circa 80% fermo, 20% in movimento tra 0.5 e 5 blocchi al secondo. */
     private void muovi(EntityPlayer p) {
+        if (fuga > 0 && p != null) {
+            fuga--;
+            inMovimento = true;
+            if (fuga % 10 == 0) {
+                double dx = posX - p.posX, dz = posZ - p.posZ;
+                double l = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
+                getNavigator().tryMoveToXYZ(posX + dx / l * 12, posY, posZ + dz / l * 12,
+                        Math.sqrt((2.0D + rand.nextDouble() * 3.0D) / 43.0D));
+            }
+            return;
+        }
         if (--resto <= 0) {
             inMovimento = !inMovimento;
             resto = inMovimento ? 40 + rand.nextInt(41) : 160 + rand.nextInt(161);
@@ -166,7 +208,7 @@ public class EntityIntruder extends EntityCreature {
         }
         if (inMovimento && resto % 20 == 0) {
             double x = posX + rand.nextInt(17) - 8, y = posY, z = posZ + rand.nextInt(17) - 8;
-            if (p != null && p.getDistanceToEntity(this) > 8.0F) {
+            if (p != null && (!gigante || p.getDistanceToEntity(this) > 8.0F)) {
                 x = p.posX;
                 y = p.boundingBox.minY;
                 z = p.posZ;

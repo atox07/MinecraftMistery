@@ -16,3 +16,7 @@ entity.mcmistery.Negative.name=14.5.7.1.20.9.22.5
 item.mcmistery.uovoNegative.name=Uovo di Negative
 entity.mcmistery.BloodCreeper.name=Blood Creeper
 item.mcmistery.uovoSangue.name=Uovo del Creeper di Sangue
+entity.mcmistery.Herobrine.name=Herobrine
+item.mcmistery.uovoHerobrine.name=Uovo di Herobrine
+entity.mcmistery.Entity303.name=Entity 303
+item.mcmistery.uovoE303.name=Uovo di Entity 303

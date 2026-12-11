@@ -14,10 +14,12 @@ import net.minecraft.world.World;
 
 /** Spawn raro: 5 secondi di battito cardiaco, poi compare davanti a te. */
 public class IntruderEvents {
-    private static final int PROBABILITA = 2400; // 1 su N al secondo, circa 40 minuti
+    private static final int MIN_SECONDI = 1800; // ogni 30-40 minuti, a caso
+    private static final int MAX_SECONDI = 2400;
 
     private final Random rand = new Random();
     private final Map<UUID, Integer> battito = new HashMap<UUID, Integer>();
+    private final Map<UUID, Integer> attesa = new HashMap<UUID, Integer>();
 
     @SubscribeEvent
     public void onTick(TickEvent.PlayerTickEvent event) {
@@ -30,8 +32,16 @@ public class IntruderEvents {
             return;
         }
         if (t == null) {
-            if (p.ticksExisted % 20 == 0 && rand.nextInt(PROBABILITA) == 0 && !presente(w)) {
+            if (p.ticksExisted % 20 != 0) return;
+            Integer secondi = attesa.get(p.getUniqueID());
+            if (secondi == null) secondi = MIN_SECONDI + rand.nextInt(MAX_SECONDI - MIN_SECONDI + 1);
+            if (--secondi > 0) {
+                attesa.put(p.getUniqueID(), secondi);
+            } else if (!presente(w)) {
+                attesa.put(p.getUniqueID(), MIN_SECONDI + rand.nextInt(MAX_SECONDI - MIN_SECONDI + 1));
                 battito.put(p.getUniqueID(), 0);
+            } else {
+                attesa.put(p.getUniqueID(), 60);
             }
             return;
         }
@@ -63,15 +73,16 @@ public class IntruderEvents {
             for (int y = base + 2; y >= base - 3; y--) {
                 if (World.doesBlockHaveSolidTopSurface(w, x, y - 1, z) && w.isAirBlock(x, y, z)
                         && w.isAirBlock(x, y + 1, z)) {
-                    entra(w, x + 0.5D, y, z + 0.5D);
+                    entra(w, x + 0.5D, y, z + 0.5D, rand.nextInt(6) == 0); // 1 volta su 6 e' gigante
                     return;
                 }
             }
         }
     }
 
-    static void entra(World w, double x, double y, double z) {
+    static void entra(World w, double x, double y, double z, boolean gigante) {
         EntityIntruder e = new EntityIntruder(w);
+        e.configura(gigante);
         e.setPosition(x, y, z);
         w.spawnEntityInWorld(e);
         for (Object o : w.playerEntities) {
