@@ -4,3 +4,5 @@ item.mcmistery.uovoEndermanBianco.name=Uovo di Enderman Bianco
 entity.mcmistery.Null.name=null
 item.mcmistery.uovoNull.name=Uovo di NULL
 tile.mcmistery.bloccoNullo.name=Blocco Nullo
+entity.mcmistery.Wither4.name=The Four-Headed Wither
+item.mcmistery.uovoWither4.name=Uovo del Wither a 4 teste

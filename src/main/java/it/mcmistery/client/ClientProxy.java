@@ -18,6 +18,7 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public void init() {
+        RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityWither4.class, new RenderWither4());
         RenderingRegistry.registerEntityRenderingHandler(EntityNull.class, new RenderNull());
         FMLCommonHandler.instance().bus().register(crashHandler);
         RenderingRegistry.registerEntityRenderingHandler(EntityWhiteEnderman.class, new RenderWhiteEnderman());

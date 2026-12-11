@@ -64,6 +64,10 @@ public class McMistery {
         NullEvents eventi = new NullEvents();
         FMLCommonHandler.instance().bus().register(eventi);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(eventi);
+        Item uovoWither = new ItemWitherEgg().setCreativeTab(TAB);
+        GameRegistry.registerItem(uovoWither, "uovo_wither4");
+        EntityRegistry.registerModEntity(EntityWither4.class, "Wither4", 2, this, 80, 3, true);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Totem());
         proxy.init();
     }
 }
