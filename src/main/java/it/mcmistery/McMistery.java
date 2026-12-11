@@ -82,6 +82,14 @@ public class McMistery {
         FrostEvents frost = new FrostEvents();
         FMLCommonHandler.instance().bus().register(frost);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(frost);
+        Item uovoNegative = new ItemNegativeEgg().setCreativeTab(TAB);
+        GameRegistry.registerItem(uovoNegative, "uovo_negative");
+        EntityRegistry.registerModEntity(EntityNegative.class, "Negative", 6, this, 96, 3, true);
+        FMLCommonHandler.instance().bus().register(new NegativeEvents());
+        Item uovoSangue = new ItemBloodEgg().setCreativeTab(TAB);
+        GameRegistry.registerItem(uovoSangue, "uovo_sangue");
+        EntityRegistry.registerModEntity(EntityBloodCreeper.class, "BloodCreeper", 7, this, 80, 3, true);
+        FMLCommonHandler.instance().bus().register(new BloodEvents());
         proxy.init();
     }
 }

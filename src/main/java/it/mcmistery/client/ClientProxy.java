@@ -13,11 +13,17 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public void crash(int tipo) {
-        crashHandler.richiesto = tipo;
+        if (tipo == 3) NegativeOverlay.attivo = true;
+        else crashHandler.richiesto = tipo;
     }
 
     @Override
     public void init() {
+        RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityBloodCreeper.class, new RenderBloodCreeper());
+        RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityNegative.class, new RenderNegative());
+        NegativeOverlay negativo = new NegativeOverlay();
+        FMLCommonHandler.instance().bus().register(negativo);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(negativo);
         RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityFrostGirl.class, new RenderFrostGirl());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BigMoon());
         RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityError.class, new RenderError());
