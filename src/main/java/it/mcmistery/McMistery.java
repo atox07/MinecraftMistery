@@ -76,6 +76,12 @@ public class McMistery {
         GameRegistry.registerItem(uovoError, "uovo_error");
         EntityRegistry.registerModEntity(EntityError.class, "Error", 4, this, 96, 3, true);
         FMLCommonHandler.instance().bus().register(new ErrorEvents());
+        Item uovoFrost = new ItemFrostEgg().setCreativeTab(TAB);
+        GameRegistry.registerItem(uovoFrost, "uovo_frostgirl");
+        EntityRegistry.registerModEntity(EntityFrostGirl.class, "FrostGirl", 5, this, 160, 3, true);
+        FrostEvents frost = new FrostEvents();
+        FMLCommonHandler.instance().bus().register(frost);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(frost);
         proxy.init();
     }
 }

@@ -18,6 +18,8 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public void init() {
+        RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityFrostGirl.class, new RenderFrostGirl());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BigMoon());
         RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityError.class, new RenderError());
         RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityIntruder.class, new RenderIntruder());
         RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityWither4.class, new RenderWither4());
