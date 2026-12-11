@@ -9,7 +9,7 @@ import net.minecraft.world.World;
 
 public class HeroEvents {
     private static final int PROBABILITA = 10800; // 1 su N al secondo, circa 3 ore
-    private final Random rand = new Random();
+    private static final Random rand = new Random();   // FIX: aggiunto static
 
     @SubscribeEvent
     public void onTick(TickEvent.PlayerTickEvent event) {
