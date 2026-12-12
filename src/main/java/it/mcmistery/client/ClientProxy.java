@@ -15,6 +15,8 @@ public class ClientProxy extends CommonProxy {
     public void crash(int tipo) {
         if (tipo == 3) NegativeOverlay.attivo = true;
         else if (tipo == 7) MessageOverlay.ticks = 160;
+        else if (tipo == 8) MessageOverlay.rosso = 1;
+        else if (tipo == 9) MessageOverlay.rosso = 0;
         else crashHandler.richiesto = tipo;
     }
 

@@ -13,10 +13,23 @@ public class GuiGlitch extends GuiScreen {
         "mob.endermen.stare", "random.fizz", "mob.ghast.scream"};
     private final Random rand = new Random();
     private int eta;
+    private final int durata; // 0 = senza fine
+
+    public GuiGlitch() {
+        this(0);
+    }
+
+    public GuiGlitch(int durata) {
+        this.durata = durata;
+    }
 
     @Override
     public void updateScreen() {
         eta++;
+        if (durata > 0 && eta > durata) {
+            mc.displayGuiScreen(null);
+            return;
+        }
         int quanti = 1 + eta / 40;
         for (int i = 0; i < quanti; i++) {
             mc.getSoundHandler().playSound(PositionedSoundRecord.func_147674_a(

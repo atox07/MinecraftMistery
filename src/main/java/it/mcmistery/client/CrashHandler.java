@@ -24,8 +24,8 @@ public class CrashHandler {
         richiesto = -1;
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.theWorld == null) return;
-        if (tipo == 2) {
-            mc.displayGuiScreen(new GuiGlitch());
+        if (tipo == 2 || tipo == 10) {
+            mc.displayGuiScreen(new GuiGlitch(tipo == 10 ? 100 : 0)); // 10 = glitch breve, poi si torna a giocare
             return;
         }
         mc.theWorld.sendQuittingDisconnectingPacket();

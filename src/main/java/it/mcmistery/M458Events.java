@@ -3,14 +3,18 @@ package it.mcmistery;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
+import net.minecraft.block.Block;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.projectile.EntityLargeFireball;
+import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.DamageSource;
@@ -53,6 +57,7 @@ public class M458Events {
         final int tipo; // 1 = A, 2 = B, 3 = C
         int t;
         EntityM458 e;
+        final List<int[]> modificati = new ArrayList<int[]>(); // blocchi finti da rimettere a posto
 
         Scena(int tipo) {
             this.tipo = tipo;
@@ -77,6 +82,7 @@ public class M458Events {
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         Scena s = scene.remove(event.player.getUniqueID());
         if (s != null && s.e != null) s.e.setDead();
+        if (s != null && event.player instanceof EntityPlayerMP) ripristina((EntityPlayerMP) event.player, s);
     }
 
     @SubscribeEvent
@@ -124,6 +130,29 @@ public class M458Events {
         w.playSoundAtEntity(p, "random.explode", 1.5F, 0.5F);
     }
 
+    /** Finge di costruire: piazza blocchi rossi vicino a lui, che poi vengono rimessi com'erano. */
+    private static void costruisci(EntityPlayerMP p, Scena s) {
+        World w = p.worldObj;
+        if (s.e == null || s.e.isDead || s.modificati.size() >= 90
+                || !w.getGameRules().getGameRuleBooleanValue("mobGriefing")) return;
+        int x = MathHelper.floor_double(s.e.posX) + rand.nextInt(9) - 4;
+        int z = MathHelper.floor_double(s.e.posZ) + rand.nextInt(9) - 4;
+        int y = w.getTopSolidOrLiquidBlock(x, z);
+        if (!w.isAirBlock(x, y, z) || !w.blockExists(x, y, z)) return;
+        s.modificati.add(new int[] {x, y, z, Block.getIdFromBlock(Blocks.air), 0});
+        w.setBlock(x, y, z, rand.nextInt(3) == 0 ? Blocks.redstone_block : Blocks.wool, 14, 3);
+        s.e.swingItem();
+        w.playSoundAtEntity(s.e, "dig.stone", 1.0F, 0.8F);
+    }
+
+    private static void ripristina(EntityPlayerMP p, Scena s) {
+        for (int i = s.modificati.size() - 1; i >= 0; i--) {
+            int[] b = s.modificati.get(i);
+            p.worldObj.setBlock(b[0], b[1], b[2], Block.getBlockById(b[3]), b[4], 3);
+        }
+        s.modificati.clear();
+    }
+
     private static void via(Scena s) {
         if (s.e != null) {
             s.e.setDead();
@@ -164,9 +193,31 @@ public class M458Events {
         }
     }
 
-    /** B: dopo il secondo kick. Frasi, apparizioni, fireball ed esplosioni, poi ti uccide. */
+    private static final int ATTESA = 3600; // 3 minuti prima che si arrabbi
+
+    /**
+     * B: dopo il secondo kick. Prima finge di costruire con lo schermo rosso e glitch,
+     * poi si arrabbia: frasi, apparizioni, fireball ed esplosioni, e ti uccide.
+     */
     private void scenaB(EntityPlayerMP p, Scena s) {
         int t = s.t;
+        if (t < ATTESA) {
+            if (t == 60) {
+                davanti(p, s, 6.0D);
+                McMistery.network.sendTo(new PacketCrash(8), p); // schermo rosso
+            }
+            if (t == 150) chat(p, "This game must end.");
+            if (t == 400) chat(p, "Remember 303 is over, this is a new era.");
+            if (t >= 90 && t <= 1400 && t % 8 == 0) costruisci(p, s);
+            if (t == 1100) McMistery.network.sendTo(new PacketCrash(10), p); // glitch
+            if (t == 1500) {
+                ripristina(p, s);
+                McMistery.network.sendTo(new PacketCrash(9), p); // fine del rosso
+                via(s);
+            }
+            return;
+        }
+        t -= ATTESA;
         if (t >= 100 && (t - 100) % 100 == 0 && (t - 100) / 100 < RIGHE.length) chat(p, RIGHE[(t - 100) / 100]);
         if (t == 150 || t == 330 || t == 480 || t == 620 || t == 740) davanti(p, s, 1.0D + rand.nextInt(3));
         if (t >= 200 && t % 60 == 0 && t < 800) fireball(p, s);
