@@ -24,3 +24,7 @@ entity.mcmistery.Lick.name=Lick
 item.mcmistery.uovoLick.name=Uovo di Lick
 entity.mcmistery.EntityM458.name=Entity M458
 item.mcmistery.uovoM458.name=Uovo di Entity M458
+entity.mcmistery.RedSteve.name=Red Steve
+item.mcmistery.uovoRedSteve.name=Uovo di Red Steve
+achievement.mcmistery.run=Run
+achievement.mcmistery.run.desc=Run

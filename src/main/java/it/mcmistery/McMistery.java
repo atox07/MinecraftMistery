@@ -12,7 +12,9 @@ import cpw.mods.fml.relauncher.Side;
 import net.minecraft.block.Block;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.EnumCreatureType;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
+import net.minecraft.stats.Achievement;
 import net.minecraft.world.biome.BiomeGenBase;
 
 @Mod(modid = McMistery.MODID, name = "Minecraft Mistery", version = "1.0.0")
@@ -33,16 +35,20 @@ public class McMistery {
         }
     };
     public static Item uovo;
+    public static Achievement ACH_RUN;
     public static Item uovoNull;
     public static Block bloccoNullo;
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
+        ACH_RUN = new Achievement("achievement.mcmistery.run", "mcmistery.run", 0, 0, Items.leather_boots, null);
+        ACH_RUN.initIndependentStat().registerStat();
         uovo = new ItemMisteryEgg(false).setCreativeTab(TAB);
         GameRegistry.registerItem(uovo, "uovo_enderman_bianco");
 
         network = NetworkRegistry.INSTANCE.newSimpleChannel(MODID);
         network.registerMessage(PacketGrab.Handler.class, PacketGrab.class, 0, Side.CLIENT);
+        network.registerMessage(PacketSkin.Handler.class, PacketSkin.class, 2, Side.CLIENT);
 
         EntityRegistry.registerGlobalEntityID(EntityWhiteEnderman.class, MODID + ".EndermanBianco",
                 EntityRegistry.findGlobalUniqueEntityId());
@@ -108,6 +114,12 @@ public class McMistery {
         GameRegistry.registerItem(uovoM458, "uovo_m458");
         EntityRegistry.registerModEntity(EntityM458.class, "EntityM458", 11, this, 96, 3, true);
         FMLCommonHandler.instance().bus().register(new M458Events());
+        Item uovoRed = new ItemRedSteveEgg().setCreativeTab(TAB);
+        GameRegistry.registerItem(uovoRed, "uovo_redsteve");
+        EntityRegistry.registerModEntity(EntityRedSteve.class, "RedSteve", 12, this, 96, 3, true);
+        RedSteveEvents rs = new RedSteveEvents();
+        FMLCommonHandler.instance().bus().register(rs);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(rs);
         proxy.init();
     }
 }

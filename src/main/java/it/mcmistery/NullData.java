@@ -11,6 +11,7 @@ public class NullData extends WorldSavedData {
     private static final String NOME = "mcmistery_null";
     public final Set<String> trappole = new HashSet<String>();
     public final Set<String> villaggi = new HashSet<String>();
+    public final Set<String> liberati = new HashSet<String>();
 
     public NullData(String nome) {
         super(nome);
@@ -29,12 +30,14 @@ public class NullData extends WorldSavedData {
     public void readFromNBT(NBTTagCompound nbt) {
         leggi(trappole, nbt.getString("trappole"));
         leggi(villaggi, nbt.getString("villaggi"));
+        leggi(liberati, nbt.getString("liberati"));
     }
 
     @Override
     public void writeToNBT(NBTTagCompound nbt) {
         nbt.setString("trappole", scrivi(trappole));
         nbt.setString("villaggi", scrivi(villaggi));
+        nbt.setString("liberati", scrivi(liberati));
     }
 
     private static void leggi(Set<String> set, String s) {

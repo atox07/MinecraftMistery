@@ -22,6 +22,10 @@ public class CrashHandler {
         if (event.phase != TickEvent.Phase.END || richiesto < 0) return;
         int tipo = richiesto;
         richiesto = -1;
+        if (tipo == 11) {
+            Minecraft.getMinecraft().guiAchievement.func_146256_a(it.mcmistery.McMistery.ACH_RUN);
+            return;
+        }
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.theWorld == null) return;
         if (tipo == 2 || tipo == 10) {

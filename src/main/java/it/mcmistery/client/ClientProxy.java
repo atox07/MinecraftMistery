@@ -21,7 +21,15 @@ public class ClientProxy extends CommonProxy {
     }
 
     @Override
+    public void skin(int entityId, boolean attiva) {
+        if (attiva) SkinSwap.ids.add(entityId);
+        else SkinSwap.ids.remove(entityId);
+    }
+
+    @Override
     public void init() {
+        RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityRedSteve.class, new RenderRedSteve());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new SkinSwap());
         RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityM458.class, new RenderM458());
         MessageOverlay messaggio = new MessageOverlay();
         FMLCommonHandler.instance().bus().register(messaggio);
