@@ -52,6 +52,33 @@ public class RedSteveEvents {
         }
     }
 
+    private void portaleGemello(EntityPlayer p) {
+        World w = p.worldObj;
+        int dir = rand.nextBoolean() ? 1 : -1;
+        int fx = MathHelper.floor_double(p.posX) + dir * (6 + rand.nextInt(3)) - 1;
+        int fz = MathHelper.floor_double(p.posZ);
+        int fy = MathHelper.floor_double(p.boundingBox.minY) - 1; // blocco su cui si cammina
+        // spazio libero attorno e pavimento
+        for (int x = fx - 1; x <= fx + 4; x++) {
+            for (int z = fz - 1; z <= fz + 1; z++) {
+                if (w.isAirBlock(x, fy, z) || w.getBlock(x, fy, z).getMaterial().isLiquid()) {
+                    w.setBlock(x, fy, z, Blocks.netherrack, 0, 2);
+                }
+                for (int y = fy + 1; y <= fy + 5; y++) w.setBlock(x, y, z, Blocks.air, 0, 2);
+            }
+        }
+        // cornice di ossidiana e portale acceso
+        for (int x = 0; x < 4; x++) {
+            for (int y = 0; y < 5; y++) {
+                boolean bordo = x == 0 || x == 3 || y == 0 || y == 4;
+                if (bordo) w.setBlock(fx + x, fy + y, fz, Blocks.obsidian, 0, 2);
+            }
+        }
+        for (int x = 1; x <= 2; x++) {
+            for (int y = 1; y <= 3; y++) w.setBlock(fx + x, fy + y, fz, Blocks.portal, 1, 2);
+        }
+    }
+
     // ---------- 2. casetta ----------
 
     @SubscribeEvent
