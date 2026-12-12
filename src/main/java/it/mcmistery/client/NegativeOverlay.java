@@ -23,12 +23,16 @@ public class NegativeOverlay {
     public void onOverlay(RenderGameOverlayEvent.Pre event) {
         if (eta == 0 || event.type != RenderGameOverlayEvent.ElementType.ALL) return;
         float k = eta / 200.0F; // 10 secondi per diventare completamente negativo
+        // in questo punto la proiezione e' ancora quella 3D: passo a quella 2D dello schermo
+        Minecraft.getMinecraft().entityRenderer.setupOverlayRendering();
         double w = event.resolution.getScaledWidth_double();
         double h = event.resolution.getScaledHeight_double();
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glDisable(GL11.GL_DEPTH_TEST);
         GL11.glDisable(GL11.GL_ALPHA_TEST);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        GL11.glDisable(GL11.GL_LIGHTING);
         GL11.glDepthMask(false);
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR);

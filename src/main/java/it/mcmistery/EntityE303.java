@@ -2,7 +2,7 @@ package it.mcmistery;
 
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.effect.EntityLightningStrike;
+import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
@@ -20,7 +20,7 @@ import net.minecraft.world.WorldServer;
 /** Entity 303: "Make a wish". Brucia il letto e a volte spara fulmini. */
 public class EntityE303 extends EntityLiving {
     /** Fulmine solo scenico: il danno lo faccio io, cosi' il messaggio di morte e' il mio. */
-    public static class Fulmine extends EntityLightningStrike {
+    public static class Fulmine extends EntityLightningBolt {
         private int eta;
 
         public Fulmine(World w, double x, double y, double z) {
