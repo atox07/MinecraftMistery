@@ -98,6 +98,16 @@ public class McMistery {
         GameRegistry.registerItem(uovo303, "uovo_entity303");
         EntityRegistry.registerModEntity(EntityE303.class, "Entity303", 9, this, 96, 3, true);
         FMLCommonHandler.instance().bus().register(new E303Events());
+        Item uovoLick = new ItemLickEgg().setCreativeTab(TAB);
+        GameRegistry.registerItem(uovoLick, "uovo_lick");
+        EntityRegistry.registerModEntity(EntityLick.class, "Lick", 10, this, 96, 3, true);
+        LickEvents lick = new LickEvents();
+        FMLCommonHandler.instance().bus().register(lick);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(lick);
+        Item uovoM458 = new ItemM458Egg().setCreativeTab(TAB);
+        GameRegistry.registerItem(uovoM458, "uovo_m458");
+        EntityRegistry.registerModEntity(EntityM458.class, "EntityM458", 11, this, 96, 3, true);
+        FMLCommonHandler.instance().bus().register(new M458Events());
         proxy.init();
     }
 }

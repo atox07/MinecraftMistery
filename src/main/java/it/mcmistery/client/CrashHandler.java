@@ -9,6 +9,14 @@ import net.minecraft.client.multiplayer.WorldClient;
 public class CrashHandler {
     volatile int richiesto = -1;
 
+    private static net.minecraft.client.gui.GuiScreen kick(int tipo) {
+        String motivo = tipo == 5 ? "I HAVE COME"
+                : "OPERATION REDCUBE IS CURRENTLY IN PROGRESS. ENTITYM458 MUST BE ALONE FOR THIS.";
+        return new net.minecraft.client.gui.GuiDisconnected(new net.minecraft.client.gui.GuiMainMenu(),
+                "disconnect.lost", new net.minecraft.util.ChatComponentText(
+                        "You were kicked by GREENCUBE\nReason: " + motivo));
+    }
+
     @SubscribeEvent
     public void onTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END || richiesto < 0) return;
@@ -22,6 +30,6 @@ public class CrashHandler {
         }
         mc.theWorld.sendQuittingDisconnectingPacket();
         mc.loadWorld((WorldClient) null);
-        mc.displayGuiScreen(new GuiFakeCrash(tipo));
+        mc.displayGuiScreen(tipo == 4 ? new GuiBlack() : tipo >= 5 ? kick(tipo) : new GuiFakeCrash(tipo));
     }
 }

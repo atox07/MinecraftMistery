@@ -14,11 +14,17 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void crash(int tipo) {
         if (tipo == 3) NegativeOverlay.attivo = true;
+        else if (tipo == 7) MessageOverlay.ticks = 160;
         else crashHandler.richiesto = tipo;
     }
 
     @Override
     public void init() {
+        RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityM458.class, new RenderM458());
+        MessageOverlay messaggio = new MessageOverlay();
+        FMLCommonHandler.instance().bus().register(messaggio);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(messaggio);
+        RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityLick.class, new RenderLick());
         RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityE303.class, new RenderE303());
         RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityHerobrine.class, new RenderHerobrine());
         RenderingRegistry.registerEntityRenderingHandler(it.mcmistery.EntityBloodCreeper.class, new RenderBloodCreeper());
