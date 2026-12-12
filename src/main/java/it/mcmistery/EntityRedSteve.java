@@ -124,7 +124,7 @@ public class EntityRedSteve extends EntityCreature {
     private void statua() {
         EntityPlayer p = worldObj.getClosestPlayerToEntity(this, 64.0D);
         if (p != null) guarda(p);
-        if ((p != null && p.getDistanceToEntity(this) < 8.0F) || tempo > 36000) fumo();
+        if ((p != null && p.getDistanceToEntity(this) < 4.0F) || tempo > 36000) fumo();
     }
 
     private void fumo() {

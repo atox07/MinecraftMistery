@@ -46,32 +46,9 @@ public class RedSteveEvents {
         if (event.toDim != -1 || dati(event.player).getInteger("rsNether") == 1) return;
         dati(event.player).setInteger("rsNether", 1);
         portaleGemello(event.player);
-    }
-
-    private void portaleGemello(EntityPlayer p) {
-        World w = p.worldObj;
-        int dir = rand.nextBoolean() ? 1 : -1;
-        int fx = MathHelper.floor_double(p.posX) + dir * (6 + rand.nextInt(3)) - 1;
-        int fz = MathHelper.floor_double(p.posZ);
-        int fy = MathHelper.floor_double(p.boundingBox.minY) - 1; // blocco su cui si cammina
-        // spazio libero attorno e pavimento
-        for (int x = fx - 1; x <= fx + 4; x++) {
-            for (int z = fz - 1; z <= fz + 1; z++) {
-                if (w.isAirBlock(x, fy, z) || w.getBlock(x, fy, z).getMaterial().isLiquid()) {
-                    w.setBlock(x, fy, z, Blocks.netherrack, 0, 2);
-                }
-                for (int y = fy + 1; y <= fy + 5; y++) w.setBlock(x, y, z, Blocks.air, 0, 2);
-            }
-        }
-        // cornice di ossidiana e portale acceso
-        for (int x = 0; x < 4; x++) {
-            for (int y = 0; y < 5; y++) {
-                boolean bordo = x == 0 || x == 3 || y == 0 || y == 4;
-                if (bordo) w.setBlock(fx + x, fy + y, fz, Blocks.obsidian, 0, 2);
-            }
-        }
-        for (int x = 1; x <= 2; x++) {
-            for (int y = 1; y <= 3; y++) w.setBlock(fx + x, fy + y, fz, Blocks.portal, 1, 2);
+        // la casetta di cobblestone compare sempre, a 20 blocchi, nel Nether
+        if (dati(event.player).getInteger("rsCasa") == 0 && event.player instanceof EntityPlayerMP) {
+            costruisciCasetta((EntityPlayerMP) event.player, 20, false);
         }
     }
 
@@ -95,27 +72,40 @@ public class RedSteveEvents {
             McMistery.network.sendToAll(new PacketSkin(p.getEntityId(), false));
         }
 
-        if (!p.isEntityAlive() || p.dimension != 0) return;
-        int casa = d.getInteger("rsCasa");
-        if (casa == 0) {
-            if (p.ticksExisted % 20 == 0 && rand.nextInt(PROBABILITA) == 0
-                    && p.getEntityData().getInteger("mcmisteryTunnel") != 2) costruisciCasetta(p);
-        } else if (casa == 1 && p.ticksExisted % 5 == 0) {
+        if (!p.isEntityAlive()) return;
+        if (d.getInteger("rsCasa") == 1 && p.dimension == d.getInteger("rsDim") && p.ticksExisted % 5 == 0) {
             controllaCasetta(p, d);
         }
     }
 
     /** Casetta di cobblestone 5x5 a 45-70 blocchi, con la porta rivolta verso di te. */
     static void costruisciCasetta(EntityPlayerMP p) {
+        costruisciCasetta(p, 0, false);
+    }
+
+    /** Primo punto con pavimento solido e due blocchi d'aria, cercando vicino alla quota del giocatore. */
+    private static int pavimento(World w, int x, int z, int quota) {
+        for (int y = Math.min(120, quota + 8); y > Math.max(2, quota - 12); y--) {
+            Block sotto = w.getBlock(x, y - 1, z);
+            if (sotto.isOpaqueCube() && !sotto.getMaterial().isLiquid()
+                    && w.isAirBlock(x, y, z) && w.isAirBlock(x, y + 1, z)) return y;
+        }
+        return -1;
+    }
+
+    /** distanza 0 = a caso tra 45 e 70 blocchi; davanti = nella direzione in cui guardi. */
+    static void costruisciCasetta(EntityPlayerMP p, int distanza, boolean davanti) {
         World w = p.worldObj;
         if (!w.getGameRules().getGameRuleBooleanValue("mobGriefing")) return;
         for (int i = 0; i < 20; i++) {
-            double ang = rand.nextDouble() * Math.PI * 2;
-            int dist = 45 + rand.nextInt(26);
+            double ang = davanti ? Math.toRadians(p.rotationYaw + 90.0D + rand.nextInt(41) - 20)
+                    : rand.nextDouble() * Math.PI * 2;
+            int dist = distanza > 0 ? distanza : 45 + rand.nextInt(26);
             int cx = MathHelper.floor_double(p.posX + Math.cos(ang) * dist);
             int cz = MathHelper.floor_double(p.posZ + Math.sin(ang) * dist);
             if (!w.blockExists(cx, 64, cz)) continue;
-            int base = w.getTopSolidOrLiquidBlock(cx, cz);
+            int base = pavimento(w, cx, cz, MathHelper.floor_double(p.boundingBox.minY));
+            if (base < 0 && p.dimension == 0) base = w.getTopSolidOrLiquidBlock(cx, cz);
             if (base <= 1 || w.getBlock(cx, base - 1, cz).getMaterial().isLiquid()) continue;
             // direzione della porta verso il giocatore: 0=+x 1=+z 2=-x 3=-z
             double dx = p.posX - cx, dz = p.posZ - cz;
@@ -156,6 +146,7 @@ public class RedSteveEvents {
 
             NBTTagCompound d = dati(p);
             d.setInteger("rsCasa", 1);
+            d.setInteger("rsDim", p.dimension);
             d.setInteger("rsX", cx);
             d.setInteger("rsY", base);
             d.setInteger("rsZ", cz);
