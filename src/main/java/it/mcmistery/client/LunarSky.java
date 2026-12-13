@@ -27,8 +27,8 @@ import org.joml.Matrix4f;
 public class LunarSky {
     private static final ResourceLocation TEX =
             new ResourceLocation(McMistery.MODID, "textures/environment/lunar.png");
-    /** Meta' lato a distanza 100: la luna vanilla visibile e' circa 5, Lunar e' il doppio. */
-    private static final float GRANDEZZA = 10.0F;
+    /** Meta' lato a distanza 100: la luna vanilla visibile e' circa 5, Lunar e' 4 volte. */
+    private static final float GRANDEZZA = 20.0F;
     private static final ResourceLocation LUNA =
             new ResourceLocation("textures/environment/moon_phases.png");
 
@@ -36,8 +36,8 @@ public class LunarSky {
             new ResourceLocation(McMistery.MODID, "textures/environment/redsun.png");
     private static final ResourceLocation SOLE =
             new ResourceLocation("textures/environment/sun.png");
-    /** Il doppio del sole vanilla visibile (circa 7,5 di meta' lato). */
-    private static final float GRANDEZZA_SOLE = 15.0F;
+    /** 4 volte il sole vanilla visibile (circa 7,5 di meta' lato). */
+    private static final float GRANDEZZA_SOLE = 30.0F;
 
     private static volatile boolean lunar, redSun;
 

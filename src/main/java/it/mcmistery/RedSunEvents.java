@@ -74,7 +74,7 @@ public class RedSunEvents {
         // di notte: salta avanti fino all'alba (mai indietro)
         if (!giorno(w)) {
             long t = w.getDayTime();
-            w.setDayTime(t - t % 24000L + 24000L);
+            w.setDayTime(t - t % 24000L + 25000L); // sole gia' un po' alto, cosi' si vede tutto
         }
         d.stato = LunarData.IN_CIELO;
         d.vistoGiorno = false;
@@ -133,15 +133,15 @@ public class RedSunEvents {
         int t = attacco.merge(p.getUUID(), 1, Integer::sum);
         if (t < INIZIO) return;
         // tutto intorno
-        if (t % 5 == 0) {
-            int x = (int) Math.floor(p.getX()) + rand.nextInt(25) - 12;
-            int z = (int) Math.floor(p.getZ()) + rand.nextInt(25) - 12;
-            if (Util.loaded(p.level(), x, z)) bomba(p.level(), x + 0.5D, Util.height(p.level(), x, z), z + 0.5D, 4.0F);
+        if (t % 10 == 0) {
+            int x = (int) Math.floor(p.getX()) + rand.nextInt(49) - 24;
+            int z = (int) Math.floor(p.getZ()) + rand.nextInt(49) - 24;
+            if (Util.loaded(p.level(), x, z)) bomba(p.level(), x + 0.5D, Util.height(p.level(), x, z), z + 0.5D, 8.0F);
         }
         // addosso a te
-        if (t % 20 == 0) {
+        if (t % 30 == 0) {
             p.setSecondsOnFire(8);
-            bomba(p.level(), p.getX(), p.getY(), p.getZ(), 3.0F);
+            bomba(p.level(), p.getX(), p.getY(), p.getZ(), 12.0F);
         }
         if (t >= COLPO_FINALE && p.isAlive()) Util.uccidi(p, "redsun");
     }
