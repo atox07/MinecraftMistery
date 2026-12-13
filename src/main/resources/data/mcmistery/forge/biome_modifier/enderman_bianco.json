@@ -3,7 +3,7 @@
   "biomes": "#minecraft:is_overworld",
   "spawners": {
     "type": "mcmistery:enderman_bianco",
-    "weight": 1,
+    "weight": 200,
     "minCount": 1,
     "maxCount": 1
   }

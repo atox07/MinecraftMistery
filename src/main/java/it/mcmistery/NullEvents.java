@@ -33,10 +33,10 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = McMistery.MODID)
 public class NullEvents {
     // Probabilita' al secondo: 1 su N (in media)
-    private static final int APPARIZIONE = 1200; // circa 20 minuti
-    private static final int TRACCIA = 900;      // circa 15 minuti
-    private static final int ZONA_NERA = 2400;   // circa 40 minuti
-    private static final int TRAPPOLA = 1500;    // circa 25 minuti
+    private static final int APPARIZIONE = 60; // circa 20 minuti
+    private static final int TRACCIA = 45;      // circa 15 minuti
+    private static final int ZONA_NERA = 90;   // circa 40 minuti
+    private static final int TRAPPOLA = 75;    // circa 25 minuti
 
     private static final String[][] CARTELLI = {
         {"", "null", "", ""},

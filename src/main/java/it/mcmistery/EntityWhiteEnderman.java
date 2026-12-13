@@ -48,7 +48,7 @@ public class EntityWhiteEnderman extends Monster {
     /** Spawn naturale rarissimo: passa solo 1 tentativo su 10, mai nei funghi. */
     public static boolean puoiSpawnare(EntityType<EntityWhiteEnderman> t, ServerLevelAccessor l, MobSpawnType r,
             BlockPos pos, RandomSource rand) {
-        return rand.nextInt(10) == 0 && !l.getBiome(pos).is(Biomes.MUSHROOM_FIELDS)
+        return rand.nextInt(2) == 0 && !l.getBiome(pos).is(Biomes.MUSHROOM_FIELDS)
                 && Monster.checkMonsterSpawnRules(t, l, r, pos, rand);
     }
 
@@ -130,13 +130,29 @@ public class EntityWhiteEnderman extends Monster {
         trattieni();
     }
 
-    /** Tiene la vittima davanti a se'. */
+    /**
+     * Tiene la vittima davanti a se' e le gira la visuale verso la sua faccia, con un leggero
+     * tremolio che aumenta col passare del tempo. La rotazione la decide il server a ogni tick
+     * (il client non la tocca), cosi' non ci sono scatti.
+     */
     private void trattieni() {
         float rad = getYRot() * (float) Math.PI / 180.0F;
         double x = getX() - Mth.sin(rad) * 0.9D;
+        double y = getY() + 0.5D;
         double z = getZ() + Mth.cos(rad) * 0.9D;
+
+        double dx = getX() - x;
+        double dz = getZ() - z;
+        double dy = (getY() + getEyeHeight()) - (y + vittima.getEyeHeight());
+        float yaw = (float) (Math.atan2(dz, dx) * 180.0D / Math.PI) - 90.0F;
+        float pitch = (float) -(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * 180.0D / Math.PI);
+
+        float tremolio = 0.6F + 2.4F * timer / DURATA;
+        yaw += (random.nextFloat() - 0.5F) * tremolio;
+        pitch += (random.nextFloat() - 0.5F) * tremolio;
+
         vittima.setDeltaMovement(Vec3.ZERO);
-        Util.tp(vittima, x, getY() + 0.5D, z);
+        Util.tp(vittima, x, y, z, yaw, pitch);
     }
 
     private void teletrasportoACaso() {

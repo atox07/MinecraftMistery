@@ -89,7 +89,7 @@ public class EntityFrostGirl extends PathfinderMob {
             // corri? smette di shiftare e ti corre addosso
             shift = 0;
             setShiftKeyDown(false);
-            if (tickCount % 10 == 0) getNavigation().moveTo(p, Util.v(5.9D));
+            if (tickCount % 10 == 0) getNavigation().moveTo(p, Util.v(Util.CORSA));
             if (d > 40) setPos(p.getX() + 2, p.getY(), p.getZ() + 2);
             return;
         }
@@ -97,12 +97,12 @@ public class EntityFrostGirl extends PathfinderMob {
         if (shift > 0) shift--;
         setShiftKeyDown((shift > 0 && (shift / 4) % 2 == 0) || p.isShiftKeyDown());
         if (d < 2.0D) getNavigation().stop();
-        else if (tickCount % 10 == 0) getNavigation().moveTo(p, Util.v(2.3D));
+        else if (tickCount % 10 == 0) getNavigation().moveTo(p, Util.v(Util.CORSA));
     }
 
     private void vaga() {
         if (getNavigation().isDone() && tickCount % 20 == 0) {
-            getNavigation().moveTo(getX() + random.nextInt(31) - 15, getY(), getZ() + random.nextInt(31) - 15, Util.v(2.0D));
+            getNavigation().moveTo(getX() + random.nextInt(31) - 15, getY(), getZ() + random.nextInt(31) - 15, Util.v(Util.CORSA));
         }
     }
 

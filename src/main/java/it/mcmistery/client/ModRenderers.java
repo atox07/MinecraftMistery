@@ -188,8 +188,13 @@ public final class ModRenderers {
                 for (int y = 0; y < in.getHeight(); y++) {
                     int c = in.getPixelRGBA(x, y);
                     int alpha = c & 0xFF000000;
-                    // ABGR: verde 0x00E640 -> 0x40E600
-                    out.setPixelRGBA(x, y, alpha | (verde ? 0x0040E600 : (~c & 0x00FFFFFF)));
+                    if (verde) {
+                        // la texture degli occhi e' nera ovunque tranne sugli occhi: solo quelli diventano verdi
+                        // (ABGR: verde 0x00E640 -> 0x40E600)
+                        out.setPixelRGBA(x, y, (c & 0x00FFFFFF) != 0 ? alpha | 0x0040E600 : c);
+                    } else {
+                        out.setPixelRGBA(x, y, alpha | (~c & 0x00FFFFFF));
+                    }
                 }
             }
             return dinamica("mcmistery_" + file, out);

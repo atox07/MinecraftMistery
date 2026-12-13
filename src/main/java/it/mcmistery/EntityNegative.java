@@ -70,7 +70,7 @@ public class EntityNegative extends PathfinderMob {
             // corre: vicino a te o in giro
             double x = d > 10 ? p.getX() : getX() + random.nextInt(21) - 10;
             double z = d > 10 ? p.getZ() : getZ() + random.nextInt(21) - 10;
-            getNavigation().moveTo(x, d > 10 ? p.getBoundingBox().minY : getY(), z, Util.v(5.5D));
+            getNavigation().moveTo(x, d > 10 ? p.getBoundingBox().minY : getY(), z, Util.v(Util.CORSA));
         }
         uccidi();
         if (tickCount == 40) scrivi(FRASI[0]);

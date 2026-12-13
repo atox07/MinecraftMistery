@@ -14,7 +14,7 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = McMistery.MODID)
 public class NegativeEvents {
-    private static final int PROBABILITA = 10800; // 1 su N al secondo, circa 3 ore
+    private static final int PROBABILITA = 240; // 1 su N al secondo, circa 3 ore
     private static final Random rand = new Random();
     private static final Map<UUID, Integer> preludio = new HashMap<UUID, Integer>();
 

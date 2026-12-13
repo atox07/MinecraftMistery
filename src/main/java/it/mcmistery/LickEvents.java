@@ -19,9 +19,9 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = McMistery.MODID)
 public class LickEvents {
     private static final Random rand = new Random();
-    private static final int SEGNO = 1200; // un segno circa ogni 20 minuti
+    private static final int SEGNO = 90; // un segno circa ogni 20 minuti
     private static final int CROCE = 4;    // 1 segno su 4 e' una croce, gli altri una L
-    private static final int APPARE = 6;   // 1 segno su 6 e' seguito dalla sua comparsa
+    private static final int APPARE = 2;   // 1 segno su 6 e' seguito dalla sua comparsa
 
     private static final Map<UUID, Integer> arrivo = new HashMap<UUID, Integer>();
 

@@ -10,7 +10,7 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = McMistery.MODID)
 public class E303Events {
-    private static final int PROBABILITA = 25000; // 1 su N al secondo, circa 7 ore
+    private static final int PROBABILITA = 210; // 1 su N al secondo, circa 7 ore
     private static final Random rand = new Random();
 
     @SubscribeEvent

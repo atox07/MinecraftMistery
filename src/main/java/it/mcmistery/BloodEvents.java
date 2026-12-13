@@ -11,7 +11,7 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = McMistery.MODID)
 public class BloodEvents {
-    private static final double LIMITE = 1000000.0D;
+    private static final double LIMITE = 300.0D;
 
     static void uccidi(ServerPlayer p, boolean naturale) {
         CompoundTag d = Util.persisted(p);

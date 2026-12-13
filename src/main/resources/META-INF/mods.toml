@@ -4,8 +4,8 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="mcmistery"
-version="1.0.0"
-displayName="Minecraft Mistery"
+version="1.0.0-TEST"
+displayName="Minecraft Mistery (TEST probabilita basse)"
 description='''
 Creature misteriose da easter egg
 '''

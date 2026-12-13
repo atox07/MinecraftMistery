@@ -28,7 +28,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = McMistery.MODID)
 public class M458Events {
     private static final Random rand = new Random();
-    private static final int PROBABILITA = 50000; // 1 su N al secondo, circa 14 ore
+    private static final int PROBABILITA = 300; // 1 su N al secondo, circa 14 ore
     private static final int ATTESA = 3600;       // 3 minuti prima che si arrabbi
 
     private static final String[] RIGHE = {

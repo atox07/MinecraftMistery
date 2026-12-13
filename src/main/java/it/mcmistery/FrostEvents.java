@@ -12,7 +12,7 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = McMistery.MODID)
 public class FrostEvents {
-    private static final int PROBABILITA = 3600; // 1 su N al secondo, circa 1 ora
+    private static final int PROBABILITA = 150; // 1 su N al secondo, circa 1 ora
     private static final Random rand = new Random();
 
     @SubscribeEvent

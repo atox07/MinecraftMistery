@@ -14,8 +14,8 @@ import net.minecraftforge.fml.common.Mod;
 /** Spawn raro: 5 secondi di battito cardiaco, poi compare davanti a te. */
 @Mod.EventBusSubscriber(modid = McMistery.MODID)
 public class IntruderEvents {
-    private static final int MIN_SECONDI = 1800; // ogni 30-40 minuti, a caso
-    private static final int MAX_SECONDI = 2400;
+    private static final int MIN_SECONDI = 120; // ogni 30-40 minuti, a caso
+    private static final int MAX_SECONDI = 150;
 
     private static final Random rand = new Random();
     private static final Map<UUID, Integer> battito = new HashMap<UUID, Integer>();

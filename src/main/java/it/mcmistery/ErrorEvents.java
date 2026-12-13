@@ -11,8 +11,8 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = McMistery.MODID)
 public class ErrorEvents {
-    private static final int PRIMA_VOLTA = 7200; // 1 su N al secondo: circa 2 ore
-    private static final int DOPO = 900;         // poi circa ogni 15 minuti
+    private static final int PRIMA_VOLTA = 120; // 1 su N al secondo: circa 2 ore
+    private static final int DOPO = 60;         // poi circa ogni 15 minuti
     private static final Random rand = new Random();
 
     static void preso(ServerPlayer p) {
