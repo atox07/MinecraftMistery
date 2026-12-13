@@ -36,26 +36,31 @@ public class EntityError extends Mob {
             discard();
             return;
         }
-        if (vita % 25 == 0) teletrasportaVerso(p);
+        if (vita % 12 == 0) teletrasportaVerso(p);
     }
 
+    /**
+     * Salta verso il giocatore: ogni salto copre circa il 40% della distanza che resta, finche' non
+     * e' a 1.5 blocchi. Il punto di arrivo si sceglie dal terreno (non da una finestra attorno al
+     * giocatore), cosi' funziona anche su colline e in mezzo agli alberi.
+     */
     private void teletrasportaVerso(Player p) {
         double distanza = distanceTo(p);
-        double nuova = distanza < 6 ? 1.5D : distanza * 0.65D;
+        double nuova = distanza < 6 ? 1.5D : distanza * 0.6D;
         double base = Math.atan2(getZ() - p.getZ(), getX() - p.getX());
-        for (int i = 0; i < 12; i++) {
-            double ang = base + (random.nextDouble() - 0.5D) * 1.2D;
-            int x = Mth.floor(p.getX() + Math.cos(ang) * nuova);
-            int z = Mth.floor(p.getZ() + Math.sin(ang) * nuova);
-            int py = Mth.floor(p.getBoundingBox().minY);
-            for (int y = py + 4; y >= py - 4; y--) {
-                if (Util.solidTop(level(), x, y - 1, z) && Util.air(level(), x, y, z) && Util.air(level(), x, y + 1, z)) {
-                    effetto();
-                    moveTo(x + 0.5D, y, z + 0.5D, getYRot(), getXRot());
-                    Util.snd(this, "entity.enderman.teleport", 1.5F, 0.3F + random.nextFloat() * 1.7F);
-                    return;
-                }
-            }
+        for (int i = 0; i < 16; i++) {
+            double ang = base + (random.nextDouble() - 0.5D) * (i < 8 ? 0.8D : 2.4D);
+            double raggio = i < 12 ? nuova : nuova + 2 + random.nextInt(4);
+            int x = Mth.floor(p.getX() + Math.cos(ang) * raggio);
+            int z = Mth.floor(p.getZ() + Math.sin(ang) * raggio);
+            level().getChunk(x >> 4, z >> 4);
+            int y = Util.height(level(), x, z);
+            if (y <= level().getMinBuildHeight() || Math.abs(y - p.getY()) > 20 || Util.liquid(level(), x, y - 1, z)) continue;
+            effetto();
+            moveTo(x + 0.5D, y, z + 0.5D, getYRot(), getXRot());
+            Util.snd(this, "entity.enderman.teleport", 1.5F, 0.5F + random.nextFloat() * 1.5F);
+            effetto();
+            return;
         }
     }
 

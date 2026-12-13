@@ -201,7 +201,7 @@ public class EntityIntruder extends PathfinderMob {
                 double dx = getX() - p.getX(), dz = getZ() - p.getZ();
                 double l = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
                 getNavigation().moveTo(getX() + dx / l * 12, getY(), getZ() + dz / l * 12,
-                        Util.v(2.0D + random.nextDouble() * 3.0D));
+                        Util.v(Util.CORSA));
             }
             return;
         }
@@ -217,7 +217,7 @@ public class EntityIntruder extends PathfinderMob {
                 y = p.getBoundingBox().minY;
                 z = p.getZ();
             }
-            getNavigation().moveTo(x, y, z, Util.v(0.5D + random.nextDouble() * 4.5D));
+            getNavigation().moveTo(x, y, z, Util.v(Util.CORSA));
         }
     }
 

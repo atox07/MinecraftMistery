@@ -78,9 +78,16 @@ public final class Util {
         p.connection.teleport(x, y, z, yaw, pitch);
     }
 
-    /** Velocita' per la navigazione, con attributo di movimento 1.0: blocchi al secondo / 44. */
+    /** Velocita' di un giocatore che corre, in blocchi al secondo. */
+    public static final double CORSA = 5.6D;
+
+    /**
+     * Moltiplicatore per la navigazione (attributo di movimento 1.0) che da' circa "bps" blocchi
+     * al secondo. Nei mob la velocita' conta due volte (Mob.setSpeed la usa anche come
+     * avanzamento), quindi i blocchi al secondo crescono col quadrato: bps = 44 * m * m.
+     */
     public static double v(double bps) {
-        return bps / 44.0D;
+        return Math.sqrt(bps / 44.0D);
     }
 
     public static void face(Mob m, Entity t) {
@@ -206,5 +213,14 @@ public final class Util {
                 break;
             }
         }
+    }
+
+    /** Fulmine solo scenico (il danno, se serve, lo fa il codice): niente fuoco e niente danni da solo. */
+    public static void fulmine(Level l, double x, double y, double z) {
+        net.minecraft.world.entity.LightningBolt b = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(l);
+        if (b == null) return;
+        b.moveTo(x, y, z);
+        b.setVisualOnly(true);
+        l.addFreshEntity(b);
     }
 }

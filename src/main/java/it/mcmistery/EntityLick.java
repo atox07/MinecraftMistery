@@ -37,7 +37,7 @@ public class EntityLick extends PathfinderMob {
         if (d > 40) {
             setPos(p.getX() + (random.nextBoolean() ? 6 : -6), p.getY() + 1, p.getZ() + 6);
         } else if (tickCount % 8 == 0) {
-            getNavigation().moveTo(p, Util.v(5.5D)); // circa 5.5 blocchi al secondo
+            getNavigation().moveTo(p, Util.v(Util.CORSA)); // circa 5.5 blocchi al secondo
         }
         if (pausaAttacco > 0) pausaAttacco--;
         if (pausaAttacco == 0 && d < 2.3D && hasLineOfSight(p)) {

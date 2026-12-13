@@ -2,6 +2,7 @@ package it.mcmistery;
 
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,7 +30,8 @@ import net.minecraft.world.phys.Vec3;
 
 public class EntityWhiteEnderman extends Monster {
     private static final int DURATA = 100;      // 5 secondi
-    private static final int INTERVALLO = 9;    // 10 teletrasporti prima di quello finale
+    private static final int INTERVALLO = 3;    // un teletrasporto ogni 3 tick...
+    private static final int FINE_SALTI = 60;   // ...per i primi 3 secondi (20 salti)
     private static final int ALTEZZA_NUVOLE = 140;
     private static final UUID SCATTO_ID = UUID.fromString("7a1d3c52-9b0e-4f6a-8c21-5e4b9d2f1a77");
     // stesso scatto dell'Enderman vanilla quando insegue
@@ -37,6 +39,7 @@ public class EntityWhiteEnderman extends Monster {
             0.15D, AttributeModifier.Operation.ADDITION);
 
     private ServerPlayer vittima;
+    private double ancoraX, ancoraZ; // i salti restano vicini al punto della presa
     private int timer;
     private int cooldown;
 
@@ -48,7 +51,10 @@ public class EntityWhiteEnderman extends Monster {
     /** Spawn naturale rarissimo: passa solo 1 tentativo su 10, mai nei funghi. */
     public static boolean puoiSpawnare(EntityType<EntityWhiteEnderman> t, ServerLevelAccessor l, MobSpawnType r,
             BlockPos pos, RandomSource rand) {
-        return rand.nextInt(10) == 0 && !l.getBiome(pos).is(Biomes.MUSHROOM_FIELDS)
+        boolean end = l.getLevel().dimension() == Level.END;
+        // nell'End e' un po' meno raro, ma ne esiste al massimo uno tra tutti gli altri Enderman
+        if (end && Util.present(l.getLevel(), EntityWhiteEnderman.class)) return false;
+        return rand.nextInt(end ? 4 : 10) == 0 && !l.getBiome(pos).is(Biomes.MUSHROOM_FIELDS)
                 && Monster.checkMonsterSpawnRules(t, l, r, pos, rand);
     }
 
@@ -80,6 +86,8 @@ public class EntityWhiteEnderman extends Monster {
                 && p.isAlive() && !p.getAbilities().instabuild) {
             vittima = p;
             timer = 0;
+            ancoraX = getX();
+            ancoraZ = getZ();
             p.stopRiding();
             p.closeContainer();
             Net.send(p, new Net.Grab(getId(), DURATA));
@@ -126,28 +134,50 @@ public class EntityWhiteEnderman extends Monster {
             lanciaDalCielo();
             return;
         }
-        if (timer % INTERVALLO == 0 && timer <= INTERVALLO * 10) teletrasportoACaso();
+        if (timer % INTERVALLO == 0 && timer <= FINE_SALTI) teletrasportoACaso();
         trattieni();
     }
 
-    /** Tiene la vittima davanti a se'. */
+    /**
+     * Tiene la vittima davanti a se' e le gira la visuale verso la sua faccia, con un leggero
+     * tremolio che aumenta col passare del tempo. La rotazione la decide il server a ogni tick
+     * (il client non la tocca), cosi' non ci sono scatti.
+     */
     private void trattieni() {
         float rad = getYRot() * (float) Math.PI / 180.0F;
         double x = getX() - Mth.sin(rad) * 0.9D;
+        double y = getY() + 0.5D;
         double z = getZ() + Mth.cos(rad) * 0.9D;
+
+        double dx = getX() - x;
+        double dz = getZ() - z;
+        double dy = (getY() + getEyeHeight()) - (y + vittima.getEyeHeight());
+        float yaw = (float) (Math.atan2(dz, dx) * 180.0D / Math.PI) - 90.0F;
+        float pitch = (float) -(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * 180.0D / Math.PI);
+
+        float tremolio = 0.6F + 2.4F * timer / DURATA;
+        yaw += (random.nextFloat() - 0.5F) * tremolio;
+        pitch += (random.nextFloat() - 0.5F) * tremolio;
+
         vittima.setDeltaMovement(Vec3.ZERO);
-        Util.tp(vittima, x, getY() + 0.5D, z);
+        Util.tp(vittima, x, y, z, yaw, pitch);
     }
 
+    /**
+     * Salta a caso entro 32 blocchi dal punto della presa (non dal punto attuale, altrimenti
+     * si allontana troppo e sparisce dalla vista). Il client riceve subito la sua nuova posizione,
+     * prima di quella del giocatore, cosi' lui e' sempre li' davanti a te.
+     */
     private void teletrasportoACaso() {
         for (int tentativo = 0; tentativo < 16; tentativo++) {
-            int x = Mth.floor(getX()) + random.nextInt(65) - 32;
-            int z = Mth.floor(getZ()) + random.nextInt(65) - 32;
+            int x = Mth.floor(ancoraX) + random.nextInt(65) - 32;
+            int z = Mth.floor(ancoraZ) + random.nextInt(65) - 32;
             level().getChunk(x >> 4, z >> 4);
             int y = Util.height(level(), x, z);
             if (y > level().getMinBuildHeight() && y < level().getMaxBuildHeight() - 5) {
                 moveTo(x + 0.5D, y, z + 0.5D, getYRot(), getXRot());
                 getNavigation().stop();
+                if (vittima != null) vittima.connection.send(new ClientboundTeleportEntityPacket(this));
                 Util.snd(this, "entity.enderman.teleport", 1.0F, 1.0F);
                 return;
             }

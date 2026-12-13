@@ -15,12 +15,19 @@ import net.minecraft.world.level.block.StandingSignBlock;
 /** Entity 303: "Make a wish". Brucia il letto e a volte spara fulmini. */
 public class EntityE303 extends Mob {
     private int tick;
-    private final boolean fulmini;
+    private boolean fulmini;
+    private boolean aggressivo;
     private ServerPlayer bersaglio;
 
     public EntityE303(EntityType<? extends EntityE303> type, Level level) {
         super(type, level);
         fulmini = random.nextInt(3) == 0; // a volte, non sempre
+    }
+
+    /** Dal secondo ritorno in poi: piu' fulmini e un bombardamento di esplosioni. */
+    public void setAggressivo() {
+        aggressivo = true;
+        fulmini = true;
     }
 
     private void scrivi(String testo) {
@@ -42,13 +49,19 @@ public class EntityE303 extends Mob {
         Util.face(this, bersaglio);
         tick++;
 
+        if (aggressivo && tick == 20) scrivi("You came back. Big mistake.");
         if (tick == 40) scrivi("Make a wish");
         if (tick == 100) cartello();
         if (tick == 160) scrivi("303");
         if (tick == 220) cartello();
         if (tick == 280) incendiaLetto();
-        if (fulmini && tick > 340 && tick <= 540 && tick % 6 == 0) fulmine();
-        if (tick > (fulmini ? 560 : 340)) {
+        if (aggressivo) {
+            if (tick > 120 && tick <= 680 && tick % 30 == 0) bombarda();
+            if (tick > 200 && tick <= 680 && tick % 4 == 0) fulmine();
+        } else if (fulmini && tick > 340 && tick <= 540 && tick % 6 == 0) {
+            fulmine();
+        }
+        if (tick > (aggressivo ? 720 : fulmini ? 560 : 340)) {
             Util.smoke(level(), getX(), getY() + 1.0D, getZ(), 60, 0.3D, 0.8D, 0.3D, 0.02D);
             discard();
         }
@@ -90,18 +103,22 @@ public class EntityE303 extends Mob {
         }
     }
 
+    /** Un'esplosione vicino a te, a distanza diversa ogni volta. */
+    private void bombarda() {
+        double ang = random.nextDouble() * Math.PI * 2;
+        double d = 2 + random.nextInt(7);
+        double x = bersaglio.getX() + Math.cos(ang) * d;
+        double z = bersaglio.getZ() + Math.sin(ang) * d;
+        level().explode(this, x, bersaglio.getY() + random.nextInt(3), z, 3.0F, Level.ExplosionInteraction.MOB);
+    }
+
     private void fulmine() {
         boolean diretto = random.nextInt(3) == 0;
         double x = bersaglio.getX() + (diretto ? 0 : random.nextInt(13) - 6);
         double z = bersaglio.getZ() + (diretto ? 0 : random.nextInt(13) - 6);
         double y = diretto ? bersaglio.getY() : Util.height(level(), (int) Math.floor(x), (int) Math.floor(z));
         // fulmine solo scenico: il danno lo faccio io, cosi' il messaggio di morte e' il mio
-        LightningBolt bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(level());
-        if (bolt != null) {
-            bolt.moveTo(x, y, z);
-            bolt.setVisualOnly(true);
-            level().addFreshEntity(bolt);
-        }
+        Util.fulmine(level(), x, y, z);
         if (diretto) {
             bersaglio.invulnerableTime = 0;
             bersaglio.hurt(Util.source(level(), "fulmine303"), 6.0F);

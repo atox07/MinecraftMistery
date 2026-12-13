@@ -15,7 +15,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public final class Net {
     private Net() {}
 
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "3";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(McMistery.MODID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
@@ -23,6 +23,7 @@ public final class Net {
         CHANNEL.registerMessage(0, Grab.class, Grab::encode, Grab::decode, Grab::handle);
         CHANNEL.registerMessage(1, Crash.class, Crash::encode, Crash::decode, Crash::handle);
         CHANNEL.registerMessage(2, Skin.class, Skin::encode, Skin::decode, Skin::handle);
+        CHANNEL.registerMessage(3, Lunar.class, Lunar::encode, Lunar::decode, Lunar::handle);
     }
 
     public static void send(ServerPlayer p, Object msg) {
@@ -62,7 +63,7 @@ public final class Net {
     /**
      * 0 = crash di NULL, 1 = crash di ERROR, 2 = glitch infinito, 3 = mondo in negativo,
      * 4 = schermo nero, 5/6 = kick, 7 = scritta, 8/9 = schermo rosso on/off, 10 = glitch breve,
-     * 11 = riquadro dell'achievement "Run".
+     * 11 = riquadro dell'achievement "Run", 12 = fine del mondo in negativo.
      */
     public static class Crash {
         public final int tipo;
@@ -108,6 +109,33 @@ public final class Net {
         static void handle(Skin m, Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                     () -> () -> it.mcmistery.client.ClientHooks.skin(m.entityId, m.attiva)));
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    /** Lunar ha preso il posto della luna e/o Red Sun quello del sole. */
+    public static class Lunar {
+        public final boolean visibile;
+
+        public final boolean sole;
+
+        public Lunar(boolean visibile, boolean sole) {
+            this.visibile = visibile;
+            this.sole = sole;
+        }
+
+        static void encode(Lunar m, FriendlyByteBuf b) {
+            b.writeBoolean(m.visibile);
+            b.writeBoolean(m.sole);
+        }
+
+        static Lunar decode(FriendlyByteBuf b) {
+            return new Lunar(b.readBoolean(), b.readBoolean());
+        }
+
+        static void handle(Lunar m, Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> it.mcmistery.client.ClientHooks.cielo(m.visibile, m.sole)));
             ctx.get().setPacketHandled(true);
         }
     }

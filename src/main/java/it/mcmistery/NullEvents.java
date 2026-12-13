@@ -35,7 +35,7 @@ public class NullEvents {
     // Probabilita' al secondo: 1 su N (in media)
     private static final int APPARIZIONE = 1200; // circa 20 minuti
     private static final int TRACCIA = 900;      // circa 15 minuti
-    private static final int ZONA_NERA = 2400;   // circa 40 minuti
+    private static final int ZONA_NERA = 1500;   // circa 25 minuti
     private static final int TRAPPOLA = 1500;    // circa 25 minuti
 
     private static final String[][] CARTELLI = {
@@ -201,9 +201,10 @@ public class NullEvents {
     }
 
     private static void macchia(Level w, int cx, int cz) {
-        for (int dx = -3; dx <= 3; dx++) {
-            for (int dz = -3; dz <= 3; dz++) {
-                if (dx * dx + dz * dz > 5 + rand.nextInt(6) || !Util.loaded(w, cx + dx, cz + dz)) continue;
+        // chiazza irregolare di raggio circa 4-6 blocchi (prima era circa 2)
+        for (int dx = -7; dx <= 7; dx++) {
+            for (int dz = -7; dz <= 7; dz++) {
+                if (dx * dx + dz * dz > 18 + rand.nextInt(20) || !Util.loaded(w, cx + dx, cz + dz)) continue;
                 int y = Util.height(w, cx + dx, cz + dz) - 1;
                 BlockPos pos = new BlockPos(cx + dx, y, cz + dz);
                 if (y > w.getMinBuildHeight() && naturale(w.getBlockState(pos))) {

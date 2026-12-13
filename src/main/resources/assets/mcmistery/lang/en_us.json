@@ -36,5 +36,11 @@
   "death.attack.mcmistery_redsteve": "\u00a74%1$s was taken by Red Steve",
   "death.attack.mcmistery_redsteve.player": "\u00a74%1$s was taken by Red Steve",
   "death.attack.mcmistery_fulmine303": "\u00a74%1$s was killed by Entity 303 with lightning",
-  "death.attack.mcmistery_fulmine303.player": "\u00a74%1$s was killed by Entity 303 with lightning"
+  "death.attack.mcmistery_fulmine303.player": "\u00a74%1$s was killed by Entity 303 with lightning",
+  "death.attack.mcmistery_herobrine": "\u00a74%1$s was struck down by Herobrine",
+  "death.attack.mcmistery_herobrine.player": "\u00a74%1$s was struck down by Herobrine",
+  "death.attack.mcmistery_lunar": "\u00a74%1$s was struck down by Lunar",
+  "death.attack.mcmistery_lunar.player": "\u00a74%1$s was struck down by Lunar",
+  "death.attack.mcmistery_redsun": "\u00a74%1$s was burned by Red Sun",
+  "death.attack.mcmistery_redsun.player": "\u00a74%1$s was burned by Red Sun"
 }

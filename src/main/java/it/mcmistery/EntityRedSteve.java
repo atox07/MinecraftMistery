@@ -123,7 +123,7 @@ public class EntityRedSteve extends PathfinderMob {
             discard();
             return;
         }
-        double passo = 0.16D; // circa 3 blocchi al secondo, passa attraverso tutto
+        double passo = Util.CORSA / 20.0D; // veloce come un giocatore che corre, passa attraverso tutto
         setPos(getX() + dx / d * passo, getY() + dy / d * passo, getZ() + dz / d * passo);
     }
 
@@ -138,7 +138,7 @@ public class EntityRedSteve extends PathfinderMob {
                     swing(InteractionHand.MAIN_HAND);
                     deposita(cassa);
                 } else if (tempo % 20 == 0) {
-                    getNavigation().moveTo(c.getX() + 0.5D, c.getY(), c.getZ() + 0.5D, Util.v(2.3D));
+                    getNavigation().moveTo(c.getX() + 0.5D, c.getY(), c.getZ() + 0.5D, Util.v(Util.CORSA));
                 }
             } else {
                 zaino.clear(); // nessuna cassa: butta via
@@ -157,10 +157,10 @@ public class EntityRedSteve extends PathfinderMob {
                 }
                 obiettivo = null;
             } else if (tempo % 20 == 0) {
-                getNavigation().moveTo(obiettivo.getX() + 0.5D, obiettivo.getY(), obiettivo.getZ() + 0.5D, Util.v(2.3D));
+                getNavigation().moveTo(obiettivo.getX() + 0.5D, obiettivo.getY(), obiettivo.getZ() + 0.5D, Util.v(Util.CORSA));
             }
         } else if (getNavigation().isDone() && tempo % 60 == 0) {
-            getNavigation().moveTo(casaX + random.nextInt(21) - 10, casaY, casaZ + random.nextInt(21) - 10, Util.v(1.8D));
+            getNavigation().moveTo(casaX + random.nextInt(21) - 10, casaY, casaZ + random.nextInt(21) - 10, Util.v(Util.CORSA));
         }
         if (tempo % 100 == 0) {
             // come un giocatore: ogni tanto guarda in giro

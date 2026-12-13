@@ -29,6 +29,11 @@ public class ClientSetup {
     }
 
     @SubscribeEvent
+    public static void contesto(EntityRenderersEvent.AddLayers e) {
+        ClientEvents.contesto = e.getContext();
+    }
+
+    @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(McMistery.ENDERMAN_BIANCO.get(), ModRenderers.WhiteEndermanRenderer::new);
         e.registerEntityRenderer(McMistery.WITHER4.get(), ModRenderers.Wither4Renderer::new);

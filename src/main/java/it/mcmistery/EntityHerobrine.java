@@ -2,6 +2,7 @@ package it.mcmistery;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -16,6 +17,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public class EntityHerobrine extends Mob {
     private int vita;
     private int prossimaTraccia = 100;
+    /** In 1 apparizione su 4 ti manda dei fulmini, e l'ultimo ti uccide. */
+    private final boolean fulmini = random.nextInt(4) == 0;
 
     public EntityHerobrine(EntityType<? extends EntityHerobrine> type, Level level) {
         super(type, level);
@@ -30,6 +33,18 @@ public class EntityHerobrine extends Mob {
         if (++vita > 1800 || (p != null && p.distanceTo(this) < 5.0F)) {
             svanisci();
             return;
+        }
+        if (fulmini && p instanceof ServerPlayer sp && !sp.getAbilities().instabuild && vita >= 120) {
+            if (vita == 120 || vita == 150 || vita == 170) {
+                Util.fulmine(level(), sp.getX() + random.nextInt(13) - 6, sp.getY(), sp.getZ() + random.nextInt(13) - 6);
+            }
+            if (vita == 190) {
+                Util.fulmine(level(), sp.getX(), sp.getY(), sp.getZ());
+                sp.invulnerableTime = 0;
+                sp.hurt(Util.source(level(), "herobrine"), 1000.0F);
+                svanisci();
+                return;
+            }
         }
         if (--prossimaTraccia <= 0) {
             prossimaTraccia = 200 + random.nextInt(300);

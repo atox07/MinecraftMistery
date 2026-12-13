@@ -20,6 +20,7 @@ public final class ClientHooks {
 
     public static void crash(int tipo) {
         if (tipo == 3) negativo = true;
+        else if (tipo == 12) negativo = false;
         else if (tipo == 7) messaggioTicks = 160;
         else if (tipo == 8) rosso = 1;
         else if (tipo == 9) rosso = 0;
@@ -29,6 +30,10 @@ public final class ClientHooks {
     public static void skin(int entityId, boolean attiva) {
         if (attiva) skinRotte.add(entityId);
         else skinRotte.remove(entityId);
+    }
+
+    public static void cielo(boolean lunar, boolean redSun) {
+        LunarSky.imposta(lunar, redSun);
     }
 
     public static void grab(int entityId, int ticks) {

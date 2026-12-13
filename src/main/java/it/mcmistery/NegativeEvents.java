@@ -15,7 +15,9 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = McMistery.MODID)
 public class NegativeEvents {
     private static final int PROBABILITA = 10800; // 1 su N al secondo, circa 3 ore
+    private static final int VENDETTA = 480;     // 1 su N al secondo dopo che e' stato ucciso
     private static final Random rand = new Random();
+    private static final java.util.Set<UUID> inVendetta = new java.util.HashSet<UUID>();
     private static final Map<UUID, Integer> preludio = new HashMap<UUID, Integer>();
 
     @SubscribeEvent
@@ -29,8 +31,15 @@ public class NegativeEvents {
         }
         Integer t = preludio.get(id);
         if (t == null) {
-            if (p.tickCount % 20 == 0 && rand.nextInt(PROBABILITA) == 0 && !Util.present(w, EntityNegative.class)) {
+            // dopo averlo ucciso puo' tornare molto prima (circa 8 minuti), e con rabbia
+            boolean vendetta = Util.persisted(p).getBoolean("negVendetta");
+            if (p.tickCount % 20 == 0 && rand.nextInt(vendetta ? VENDETTA : PROBABILITA) == 0
+                    && !Util.present(w, EntityNegative.class)) {
                 preludio.put(id, 0);
+                if (vendetta) {
+                    Util.persisted(p).putBoolean("negVendetta", false);
+                    inVendetta.add(id);
+                }
             }
             return;
         }
@@ -59,6 +68,7 @@ public class NegativeEvents {
         EntityNegative n = McMistery.NEGATIVE.get().create(w);
         if (n == null) return;
         n.setPos(x + 0.5D, y, z + 0.5D);
+        if (inVendetta.remove(id)) n.vendicati();
         w.addFreshEntity(n);
     }
 }

@@ -1,6 +1,5 @@
 package it.mcmistery.client;
 
-import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -12,24 +11,24 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import it.mcmistery.EntityFrostGirl;
 import it.mcmistery.McMistery;
-import java.lang.reflect.Field;
-import java.util.Map;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.FrameType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.util.Mth;
 import net.minecraft.client.gui.components.toasts.AdvancementToast;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.GenericDirtMessageScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.api.distmarker.Dist;
@@ -38,7 +37,6 @@ import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import org.joml.Matrix4f;
 
 @Mod.EventBusSubscriber(modid = McMistery.MODID, value = Dist.CLIENT)
@@ -57,6 +55,7 @@ public class ClientEvents {
             ClientHooks.rosso = 0;
             ClientHooks.negativo = false;
             ClientHooks.grabTicks = 0;
+            ClientHooks.skinRotte.clear();
         }
         if (ClientHooks.messaggioTicks > 0) ClientHooks.messaggioTicks--;
         if (ClientHooks.rosso > 0) ClientHooks.rosso++;
@@ -109,62 +108,46 @@ public class ClientEvents {
         ClientHooks.grabTicks--;
         if (!(mc.screen instanceof GrabbedScreen)) mc.setScreen(new GrabbedScreen());
 
-        Entity e = mc.level == null ? null : mc.level.getEntity(ClientHooks.grabId);
-        if (e != null) {
-            double dx = e.getX() - mc.player.getX();
-            double dz = e.getZ() - mc.player.getZ();
-            double dy = (e.getBoundingBox().minY + 2.55D) - mc.player.getEyeY();
-            double dist = Math.sqrt(dx * dx + dz * dz);
-            mc.player.setYRot((float) (Math.atan2(dz, dx) * 180.0D / Math.PI) - 90.0F);
-            mc.player.setXRot((float) -(Math.atan2(dy, dist) * 180.0D / Math.PI));
-        }
+        // la visuale la gira il server (vedi EntityWhiteEnderman.trattieni): qui non si tocca
     }
 
     // ------------------------------------------------------------ skin distrutta (Red Steve)
 
     private static final ResourceLocation SKIN_ROTTA = new ResourceLocation(McMistery.MODID, "textures/entity/steve_rotto.png");
-    private static Field campoTexture;
-    private static boolean campoFallito;
-    private static ResourceLocation salvata;
-    private static PlayerInfo infoCorrente;
+    static EntityRendererProvider.Context contesto;
+    private static PlayerRenderer rottoLargo, rottoSottile;
+    private static boolean inCorso;
 
-    @SuppressWarnings("unchecked")
-    private static Map<MinecraftProfileTexture.Type, ResourceLocation> mappa(PlayerInfo info) {
-        if (campoFallito) return null;
-        try {
-            if (campoTexture == null) campoTexture = ObfuscationReflectionHelper.findField(PlayerInfo.class, "textureLocations");
-            return (Map<MinecraftProfileTexture.Type, ResourceLocation>) campoTexture.get(info);
-        } catch (Throwable t) {
-            campoFallito = true; // se il campo non si trova la skin rotta e' semplicemente disattivata
-            return null;
+    /** Stesso renderer del giocatore, ma con la skin distrutta. */
+    private static class SkinRotta extends PlayerRenderer {
+        SkinRotta(EntityRendererProvider.Context ctx, boolean sottile) {
+            super(ctx, sottile);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(AbstractClientPlayer p) {
+            return SKIN_ROTTA;
         }
     }
 
+    /** I giocatori con la skin distrutta vengono disegnati da un renderer nostro al posto di quello normale. */
     @SubscribeEvent
     public static void primaDelGiocatore(RenderPlayerEvent.Pre event) {
-        Player p = event.getEntity();
-        salvata = null;
-        infoCorrente = null;
-        if (!ClientHooks.skinRotte.contains(p.getId()) || Minecraft.getInstance().getConnection() == null) return;
-        PlayerInfo info = Minecraft.getInstance().getConnection().getPlayerInfo(p.getUUID());
-        if (info == null) return;
-        salvata = info.getSkinLocation(); // forza il caricamento delle texture originali
-        Map<MinecraftProfileTexture.Type, ResourceLocation> m = mappa(info);
-        if (m == null) {
-            salvata = null;
-            return;
+        if (inCorso || contesto == null || !(event.getEntity() instanceof AbstractClientPlayer p)
+                || !ClientHooks.skinRotte.contains(p.getId())) return;
+        boolean sottile = "slim".equals(p.getModelName());
+        if (sottile && rottoSottile == null) rottoSottile = new SkinRotta(contesto, true);
+        if (!sottile && rottoLargo == null) rottoLargo = new SkinRotta(contesto, false);
+        PlayerRenderer r = sottile ? rottoSottile : rottoLargo;
+        event.setCanceled(true);
+        inCorso = true; // il nostro renderer rilancia lo stesso evento: non rientrare
+        try {
+            float yaw = Mth.lerp(event.getPartialTick(), p.yRotO, p.getYRot());
+            r.render(p, yaw, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(),
+                    event.getPackedLight());
+        } finally {
+            inCorso = false;
         }
-        infoCorrente = info;
-        m.put(MinecraftProfileTexture.Type.SKIN, SKIN_ROTTA);
-    }
-
-    @SubscribeEvent
-    public static void dopoIlGiocatore(RenderPlayerEvent.Post event) {
-        if (salvata == null || infoCorrente == null) return;
-        Map<MinecraftProfileTexture.Type, ResourceLocation> m = mappa(infoCorrente);
-        if (m != null) m.put(MinecraftProfileTexture.Type.SKIN, salvata);
-        salvata = null;
-        infoCorrente = null;
     }
 
     // ------------------------------------------------------------ luna gigante (FrostGirl)

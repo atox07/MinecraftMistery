@@ -37,6 +37,10 @@ public class E303Events {
             if (e == null) return false;
             e.setPos(x + 0.5D, y, z + 0.5D);
             if (e.hasLineOfSight(p)) {
+                // conta le visite: dalla seconda in poi e' molto piu' aggressivo
+                int visite = Util.persisted(p).getInt("e303Visite") + 1;
+                Util.persisted(p).putInt("e303Visite", visite);
+                if (visite >= 2) e.setAggressivo();
                 w.addFreshEntity(e);
                 return true;
             }
