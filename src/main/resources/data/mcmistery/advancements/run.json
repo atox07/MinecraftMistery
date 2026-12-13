@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:leather_boots"
+    },
+    "title": {
+      "translate": "advancements.mcmistery.run.title"
+    },
+    "description": {
+      "translate": "advancements.mcmistery.run.description"
+    },
+    "background": "minecraft:textures/gui/advancements/backgrounds/stone.png",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "run": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

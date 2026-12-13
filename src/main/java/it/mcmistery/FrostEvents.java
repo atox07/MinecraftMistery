@@ -1,64 +1,55 @@
 package it.mcmistery;
 
-import cpw.mods.fml.common.eventhandler.SubscribeEvent;
-import cpw.mods.fml.common.gameevent.TickEvent;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Random;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.util.ChatComponentText;
-import net.minecraft.util.MathHelper;
-import net.minecraft.world.World;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.event.ServerChatEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
+@Mod.EventBusSubscriber(modid = McMistery.MODID)
 public class FrostEvents {
     private static final int PROBABILITA = 3600; // 1 su N al secondo, circa 1 ora
-    private final Random rand = new Random();
-
-    private static List<EntityFrostGirl> presenti(World w) {
-        List<EntityFrostGirl> lista = new ArrayList<EntityFrostGirl>();
-        for (Object o : w.loadedEntityList) {
-            if (o instanceof EntityFrostGirl) lista.add((EntityFrostGirl) o);
-        }
-        return lista;
-    }
+    private static final Random rand = new Random();
 
     @SubscribeEvent
-    public void onChat(ServerChatEvent event) {
-        for (EntityFrostGirl f : presenti(event.player.worldObj)) {
-            f.ascolta(event.message);
+    public static void onChat(ServerChatEvent event) {
+        for (EntityFrostGirl f : Util.all(event.getPlayer().level(), EntityFrostGirl.class)) {
+            f.ascolta(event.getRawText());
         }
     }
 
     @SubscribeEvent
-    public void onTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof EntityPlayerMP)) return;
-        EntityPlayerMP p = (EntityPlayerMP) event.player;
-        if (p.ticksExisted % 20 != 0 || p.dimension != 0 || !p.isEntityAlive()
-                || p.getEntityData().getInteger("mcmisteryTunnel") == 2
-                || rand.nextInt(PROBABILITA) != 0 || !presenti(p.worldObj).isEmpty()) return;
-        double rad = Math.toRadians(p.rotationYaw);
-        int x = MathHelper.floor_double(p.posX - Math.sin(rad) * 6);
-        int z = MathHelper.floor_double(p.posZ + Math.cos(rad) * 6);
-        int base = MathHelper.floor_double(p.boundingBox.minY);
+    public static void onTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
+        if (p.tickCount % 20 != 0 || p.level().dimension() != Level.OVERWORLD || !p.isAlive()
+                || p.getPersistentData().getInt("mcmisteryTunnel") == 2
+                || rand.nextInt(PROBABILITA) != 0 || Util.present(p.level(), EntityFrostGirl.class)) return;
+        double rad = Math.toRadians(p.getYRot());
+        int x = Mth.floor(p.getX() - Math.sin(rad) * 6);
+        int z = Mth.floor(p.getZ() + Math.cos(rad) * 6);
+        int base = Mth.floor(p.getBoundingBox().minY);
         for (int y = base + 3; y >= base - 3; y--) {
-            if (World.doesBlockHaveSolidTopSurface(p.worldObj, x, y - 1, z)
-                    && p.worldObj.isAirBlock(x, y, z) && p.worldObj.isAirBlock(x, y + 1, z)) {
-                entra(p.worldObj, x + 0.5D, y, z + 0.5D);
+            if (Util.solidTop(p.level(), x, y - 1, z) && Util.air(p.level(), x, y, z) && Util.air(p.level(), x, y + 1, z)) {
+                entra(p.level(), x + 0.5D, y, z + 0.5D);
                 return;
             }
         }
     }
 
-    static void entra(World w, double x, double y, double z) {
+    static void entra(Level w, double x, double y, double z) {
         // mezzanotte, senza cambiare il numero del giorno
-        w.setWorldTime(w.getWorldTime() - w.getWorldTime() % 24000L + 18000L);
-        EntityFrostGirl f = new EntityFrostGirl(w);
-        f.setPosition(x, y, z);
-        w.spawnEntityInWorld(f);
-        for (Object o : w.playerEntities) {
-            ((EntityPlayer) o).addChatMessage(new ChatComponentText("\u00a7eFrostGirl joined the game"));
+        if (w instanceof ServerLevel sl) {
+            long t = sl.getDayTime();
+            sl.setDayTime(t - t % 24000L + 18000L);
         }
+        EntityFrostGirl f = McMistery.FROSTGIRL.get().create(w);
+        if (f == null) return;
+        f.setPos(x, y, z);
+        w.addFreshEntity(f);
+        Util.tell(w, "\u00a7eFrostGirl joined the game");
     }
 }

@@ -1,85 +1,51 @@
 package it.mcmistery;
 
-import cpw.mods.fml.common.eventhandler.SubscribeEvent;
-import cpw.mods.fml.common.gameevent.PlayerEvent;
-import cpw.mods.fml.common.gameevent.TickEvent;
-import java.util.Arrays;
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.ChatComponentText;
-import net.minecraft.util.DamageSource;
-import net.minecraft.util.IChatComponent;
-import net.minecraft.util.MathHelper;
-import net.minecraft.world.World;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
+@Mod.EventBusSubscriber(modid = McMistery.MODID)
 public class BloodEvents {
     private static final double LIMITE = 1000000.0D;
 
-    /** Morte che ignora armature e creativa, con l'avvertimento. */
-    private static class MorteDiSangue extends DamageSource {
-        MorteDiSangue() {
-            super("mcmistery.sangue");
-            setDamageBypassesArmor();
-            setDamageAllowedInCreativeMode();
-            setDamageIsAbsolute();
-        }
-
-        @Override
-        public IChatComponent func_151519_b(EntityLivingBase morto) {
-            return new ChatComponentText("\u00a74" + morto.getCommandSenderName()
-                    + " was slain by the Blood Creeper. Do not try to cross the 1,000,000 block limit again."
-                    + " Other measures will stop you. I will not be there next time.");
-        }
-    }
-
-    private static NBTTagCompound dati(EntityPlayer p) {
-        NBTTagCompound salvati = p.getEntityData().getCompoundTag(EntityPlayer.PERSISTED_NBT_TAG);
-        p.getEntityData().setTag(EntityPlayer.PERSISTED_NBT_TAG, salvati);
-        return salvati;
-    }
-
-    static void uccidi(EntityPlayerMP p, boolean naturale) {
-        if (naturale) dati(p).setBoolean("sangueUsato", true);
-        dati(p).setBoolean("sangueRitorno", true);
-        Arrays.fill(p.inventory.mainInventory, null);
-        Arrays.fill(p.inventory.armorInventory, null);
-        p.inventory.setItemStack(null);
-        p.inventoryContainer.detectAndSendChanges();
-        p.hurtResistantTime = 0;
-        p.attackEntityFrom(new MorteDiSangue(), Float.MAX_VALUE);
+    static void uccidi(ServerPlayer p, boolean naturale) {
+        CompoundTag d = Util.persisted(p);
+        if (naturale) d.putBoolean("sangueUsato", true);
+        d.putBoolean("sangueRitorno", true);
+        Util.svuotaInventario(p);
+        Util.uccidi(p, "sangue");
     }
 
     @SubscribeEvent
-    public void onTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof EntityPlayerMP)) return;
-        EntityPlayerMP p = (EntityPlayerMP) event.player;
-        if (p.ticksExisted % 20 != 0 || p.dimension != 0 || !p.isEntityAlive()
-                || dati(p).getBoolean("sangueUsato")
-                || Math.max(Math.abs(p.posX), Math.abs(p.posZ)) <= LIMITE) return;
-        World w = p.worldObj;
-        for (Object o : w.loadedEntityList) {
-            if (o instanceof EntityBloodCreeper) return;
-        }
-        double rad = Math.toRadians(p.rotationYaw);
-        EntityBloodCreeper c = new EntityBloodCreeper(w);
-        c.setPosition(p.posX - MathHelper.sin((float) rad) * 2.0D, p.boundingBox.minY,
-                p.posZ + MathHelper.cos((float) rad) * 2.0D);
+    public static void onTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
+        if (p.tickCount % 20 != 0 || p.level().dimension() != Level.OVERWORLD || !p.isAlive()
+                || Util.persisted(p).getBoolean("sangueUsato")
+                || Math.max(Math.abs(p.getX()), Math.abs(p.getZ())) <= LIMITE) return;
+        Level w = p.level();
+        if (Util.present(w, EntityBloodCreeper.class)) return;
+        double rad = Math.toRadians(p.getYRot());
+        EntityBloodCreeper c = McMistery.BLOOD_CREEPER.get().create(w);
+        if (c == null) return;
+        c.setPos(p.getX() - Mth.sin((float) rad) * 2.0D, p.getBoundingBox().minY, p.getZ() + Mth.cos((float) rad) * 2.0D);
         c.naturale = true;
         c.punta(p);
-        w.spawnEntityInWorld(c);
+        w.addFreshEntity(c);
     }
 
     /** Dopo la morte si rinasce al centro del mondo. */
     @SubscribeEvent
-    public void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (!(event.player instanceof EntityPlayerMP) || !dati(event.player).getBoolean("sangueRitorno")) return;
-        EntityPlayerMP p = (EntityPlayerMP) event.player;
-        dati(p).setBoolean("sangueRitorno", false);
-        if (p.dimension != 0) return;
-        p.worldObj.getChunkFromBlockCoords(0, 0);
-        int y = Math.max(p.worldObj.getTopSolidOrLiquidBlock(0, 0), 64);
-        p.setPositionAndUpdate(0.5D, y + 0.5D, 0.5D);
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !Util.persisted(p).getBoolean("sangueRitorno")) return;
+        Util.persisted(p).putBoolean("sangueRitorno", false);
+        if (p.level().dimension() != Level.OVERWORLD) return;
+        p.level().getChunk(0, 0);
+        int y = Math.max(Util.height(p.level(), 0, 0), 64);
+        Util.tp(p, 0.5D, y + 0.5D, 0.5D);
     }
 }

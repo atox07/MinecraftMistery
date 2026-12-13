@@ -1,8 +1,11 @@
 pluginManagement {
     repositories {
-        maven { url = 'https://nexus.gtnewhorizons.com/repository/public/' }
         gradlePluginPortal()
-        mavenCentral()
+        maven {
+            name = 'MinecraftForge'
+            url = 'https://maven.minecraftforge.net/'
+        }
     }
 }
+
 rootProject.name = 'mcmistery'

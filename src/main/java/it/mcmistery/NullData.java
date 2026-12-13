@@ -2,42 +2,35 @@ package it.mcmistery;
 
 import java.util.HashSet;
 import java.util.Set;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldSavedData;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.saveddata.SavedData;
 
-/** Ricorda (salvato nel mondo) le trappole e i villaggi gia' alterati. */
-public class NullData extends WorldSavedData {
+/** Ricorda (salvato nel mondo) le trappole e i villaggi gia' alterati, e chi e' stato "liberato". */
+public class NullData extends SavedData {
     private static final String NOME = "mcmistery_null";
     public final Set<String> trappole = new HashSet<String>();
     public final Set<String> villaggi = new HashSet<String>();
     public final Set<String> liberati = new HashSet<String>();
 
-    public NullData(String nome) {
-        super(nome);
+    public static NullData get(MinecraftServer server) {
+        return server.overworld().getDataStorage().computeIfAbsent(NullData::load, NullData::new, NOME);
     }
 
-    public static NullData get(World w) {
-        NullData d = (NullData) w.perWorldStorage.loadData(NullData.class, NOME);
-        if (d == null) {
-            d = new NullData(NOME);
-            w.perWorldStorage.setData(NOME, d);
-        }
+    public static NullData load(CompoundTag nbt) {
+        NullData d = new NullData();
+        leggi(d.trappole, nbt.getString("trappole"));
+        leggi(d.villaggi, nbt.getString("villaggi"));
+        leggi(d.liberati, nbt.getString("liberati"));
         return d;
     }
 
     @Override
-    public void readFromNBT(NBTTagCompound nbt) {
-        leggi(trappole, nbt.getString("trappole"));
-        leggi(villaggi, nbt.getString("villaggi"));
-        leggi(liberati, nbt.getString("liberati"));
-    }
-
-    @Override
-    public void writeToNBT(NBTTagCompound nbt) {
-        nbt.setString("trappole", scrivi(trappole));
-        nbt.setString("villaggi", scrivi(villaggi));
-        nbt.setString("liberati", scrivi(liberati));
+    public CompoundTag save(CompoundTag nbt) {
+        nbt.putString("trappole", scrivi(trappole));
+        nbt.putString("villaggi", scrivi(villaggi));
+        nbt.putString("liberati", scrivi(liberati));
+        return nbt;
     }
 
     private static void leggi(Set<String> set, String s) {

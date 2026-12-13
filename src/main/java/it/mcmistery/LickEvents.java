@@ -1,69 +1,64 @@
 package it.mcmistery;
 
-import cpw.mods.fml.common.eventhandler.SubscribeEvent;
-import cpw.mods.fml.common.gameevent.TickEvent;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
-import net.minecraft.block.Block;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.init.Blocks;
-import net.minecraft.util.MathHelper;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.StandingSignBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
+@Mod.EventBusSubscriber(modid = McMistery.MODID)
 public class LickEvents {
     private static final Random rand = new Random();
-    private static final int SEGNO = 1200;       // un segno circa ogni 20 minuti
-    private static final int CROCE = 4;          // 1 segno su 4 e' una croce, gli altri una L
-    private static final int APPARE = 6;         // 1 segno su 6 e' seguito dalla sua comparsa
+    private static final int SEGNO = 1200; // un segno circa ogni 20 minuti
+    private static final int CROCE = 4;    // 1 segno su 4 e' una croce, gli altri una L
+    private static final int APPARE = 6;   // 1 segno su 6 e' seguito dalla sua comparsa
 
-    private final Map<UUID, Integer> arrivo = new HashMap<UUID, Integer>();
+    private static final Map<UUID, Integer> arrivo = new HashMap<UUID, Integer>();
 
-    private static boolean libero(EntityPlayerMP p) {
-        return p.dimension == 0 && p.isEntityAlive() && !p.capabilities.isCreativeMode
-                && p.getEntityData().getInteger("mcmisteryTunnel") != 2;
+    private static boolean libero(ServerPlayer p) {
+        return p.level().dimension() == Level.OVERWORLD && p.isAlive() && !p.getAbilities().instabuild
+                && p.getPersistentData().getInt("mcmisteryTunnel") != 2;
     }
 
     @SubscribeEvent
-    public void onTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof EntityPlayerMP)) return;
-        EntityPlayerMP p = (EntityPlayerMP) event.player;
-        if (p.ticksExisted % 20 != 0 || !libero(p)) return;
-        Integer t = arrivo.get(p.getUniqueID());
+    public static void onTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
+        if (p.tickCount % 20 != 0 || !libero(p)) return;
+        Integer t = arrivo.get(p.getUUID());
         if (t != null) {
             if (t <= 1) {
-                arrivo.remove(p.getUniqueID());
+                arrivo.remove(p.getUUID());
                 appariDietro(p);
             } else {
-                arrivo.put(p.getUniqueID(), t - 1);
+                arrivo.put(p.getUUID(), t - 1);
             }
             return;
         }
         if (rand.nextInt(SEGNO) != 0) return;
         segno(p, rand.nextInt(CROCE) == 0);
         cartelliVuoti(p);
-        if (rand.nextInt(APPARE) == 0 && !presente(p.worldObj)) {
-            arrivo.put(p.getUniqueID(), 20 + rand.nextInt(40)); // da 20 a 60 secondi dopo
+        if (rand.nextInt(APPARE) == 0 && !Util.present(p.level(), EntityLick.class)) {
+            arrivo.put(p.getUUID(), 20 + rand.nextInt(40)); // da 20 a 60 secondi dopo
         }
-    }
-
-    private boolean presente(World w) {
-        for (Object o : w.loadedEntityList) {
-            if (o instanceof EntityLick) return true;
-        }
-        return false;
     }
 
     /** L o croce di blocchi bianchi sul terreno. */
-    static void segno(EntityPlayerMP p, boolean croce) {
-        World w = p.worldObj;
-        if (!w.getGameRules().getGameRuleBooleanValue("mobGriefing")) return;
+    static void segno(ServerPlayer p, boolean croce) {
+        Level w = p.level();
+        if (!Util.griefing(w)) return;
         double ang = rand.nextDouble() * Math.PI * 2;
-        int cx = MathHelper.floor_double(p.posX + Math.cos(ang) * (14 + rand.nextInt(16)));
-        int cz = MathHelper.floor_double(p.posZ + Math.sin(ang) * (14 + rand.nextInt(16)));
+        int cx = Mth.floor(p.getX() + Math.cos(ang) * (14 + rand.nextInt(16)));
+        int cz = Mth.floor(p.getZ() + Math.sin(ang) * (14 + rand.nextInt(16)));
         int rot = rand.nextInt(4);
         for (int i = 0; i < 7; i++) piazza(w, cx, cz, 0, i, rot);
         if (croce) {
@@ -73,7 +68,7 @@ public class LickEvents {
         }
     }
 
-    private static void piazza(World w, int cx, int cz, int u, int v, int rot) {
+    private static void piazza(Level w, int cx, int cz, int u, int v, int rot) {
         int x = cx, z = cz;
         switch (rot) {
             case 0: x += u; z += v; break;
@@ -81,43 +76,48 @@ public class LickEvents {
             case 2: x -= u; z -= v; break;
             default: x -= v; z += u; break;
         }
-        if (!w.blockExists(x, 64, z)) return;
-        int y = w.getTopSolidOrLiquidBlock(x, z) - 1;
-        Block b = w.getBlock(x, y, z);
-        if (y > 0 && !b.getMaterial().isLiquid() && b.isOpaqueCube()) w.setBlock(x, y, z, Blocks.wool, 0, 3);
+        if (!Util.loaded(w, x, z)) return;
+        int y = Util.height(w, x, z) - 1;
+        BlockPos pos = new BlockPos(x, y, z);
+        BlockState b = w.getBlockState(pos);
+        if (y > w.getMinBuildHeight() && b.getFluidState().isEmpty() && b.isSolidRender(w, pos)) {
+            w.setBlock(pos, Blocks.WHITE_WOOL.defaultBlockState(), 3);
+        }
     }
 
     /** Qualche cartello senza scritte. */
-    private void cartelliVuoti(EntityPlayerMP p) {
-        World w = p.worldObj;
-        if (!w.getGameRules().getGameRuleBooleanValue("mobGriefing") || rand.nextBoolean()) return;
+    private static void cartelliVuoti(ServerPlayer p) {
+        Level w = p.level();
+        if (!Util.griefing(w) || rand.nextBoolean()) return;
         for (int n = 1 + rand.nextInt(3); n > 0; n--) {
             for (int i = 0; i < 20; i++) {
-                int x = MathHelper.floor_double(p.posX) + rand.nextInt(25) - 12;
-                int z = MathHelper.floor_double(p.posZ) + rand.nextInt(25) - 12;
-                if (!w.blockExists(x, 64, z)) continue;
-                int y = w.getTopSolidOrLiquidBlock(x, z);
-                if (w.isAirBlock(x, y, z) && w.getBlock(x, y - 1, z).isOpaqueCube()) {
-                    w.setBlock(x, y, z, Blocks.standing_sign, rand.nextInt(16), 3);
+                int x = Mth.floor(p.getX()) + rand.nextInt(25) - 12;
+                int z = Mth.floor(p.getZ()) + rand.nextInt(25) - 12;
+                if (!Util.loaded(w, x, z)) continue;
+                int y = Util.height(w, x, z);
+                BlockPos pos = new BlockPos(x, y, z);
+                if (w.isEmptyBlock(pos) && w.getBlockState(pos.below()).isSolidRender(w, pos.below())) {
+                    w.setBlock(pos, Blocks.OAK_SIGN.defaultBlockState()
+                            .setValue(StandingSignBlock.ROTATION, rand.nextInt(16)), 3);
                     break;
                 }
             }
         }
     }
 
-    static boolean appariDietro(EntityPlayerMP p) {
-        World w = p.worldObj;
-        double rad = Math.toRadians(p.rotationYaw);
+    static boolean appariDietro(ServerPlayer p) {
+        Level w = p.level();
+        double rad = Math.toRadians(p.getYRot());
         for (int dist = 6; dist >= 3; dist--) {
-            int x = MathHelper.floor_double(p.posX + Math.sin(rad) * dist);
-            int z = MathHelper.floor_double(p.posZ - Math.cos(rad) * dist);
-            int base = MathHelper.floor_double(p.boundingBox.minY);
+            int x = Mth.floor(p.getX() + Math.sin(rad) * dist);
+            int z = Mth.floor(p.getZ() - Math.cos(rad) * dist);
+            int base = Mth.floor(p.getBoundingBox().minY);
             for (int y = base + 3; y >= base - 3; y--) {
-                if (World.doesBlockHaveSolidTopSurface(w, x, y - 1, z) && w.isAirBlock(x, y, z)
-                        && w.isAirBlock(x, y + 1, z)) {
-                    EntityLick l = new EntityLick(w);
-                    l.setPosition(x + 0.5D, y, z + 0.5D);
-                    w.spawnEntityInWorld(l);
+                if (Util.solidTop(w, x, y - 1, z) && Util.air(w, x, y, z) && Util.air(w, x, y + 1, z)) {
+                    EntityLick l = McMistery.LICK.get().create(w);
+                    if (l == null) return false;
+                    l.setPos(x + 0.5D, y, z + 0.5D);
+                    w.addFreshEntity(l);
                     l.setHealth(l.getMaxHealth());
                     return true;
                 }
@@ -128,35 +128,18 @@ public class LickEvents {
 
     /** Il colpo mortale di Lick non uccide: schermo nero, esci, e al rientro sei lontano e senza nulla. */
     @SubscribeEvent
-    public void onHurt(LivingHurtEvent event) {
-        if (!(event.entityLiving instanceof EntityPlayerMP) || !(event.source.getEntity() instanceof EntityLick)) return;
-        EntityPlayerMP p = (EntityPlayerMP) event.entityLiving;
-        if (p.getHealth() > event.ammount) return;
+    public static void onHurt(LivingHurtEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !(event.getSource().getEntity() instanceof EntityLick)) return;
+        if (p.getHealth() > event.getAmount()) return;
         event.setCanceled(true);
-        event.source.getEntity().setDead();
+        event.getSource().getEntity().discard();
 
-        Arrays.fill(p.inventory.mainInventory, null);
-        Arrays.fill(p.inventory.armorInventory, null);
-        p.inventory.setItemStack(null);
-        p.inventoryContainer.detectAndSendChanges();
-        World w = p.worldObj;
-        p.mountEntity(null);
-        for (int i = 0; i < 10; i++) {
-            double ang = rand.nextDouble() * Math.PI * 2;
-            int dist = 1000 + rand.nextInt(2000);
-            int x = MathHelper.floor_double(p.posX + Math.cos(ang) * dist);
-            int z = MathHelper.floor_double(p.posZ + Math.sin(ang) * dist);
-            w.getChunkFromBlockCoords(x, z);
-            int y = w.getTopSolidOrLiquidBlock(x, z);
-            if ((y > 0 && !w.getBlock(x, y - 1, z).getMaterial().isLiquid()) || i == 9) {
-                p.fallDistance = 0;
-                p.setPositionAndUpdate(x + 0.5D, Math.max(y, 64) + 0.5D, z + 0.5D);
-                break;
-            }
-        }
+        Util.svuotaInventario(p);
+        p.stopRiding();
+        Util.teletrasportaLontano(p, rand);
         p.setHealth(p.getMaxHealth());
-        p.getFoodStats().addStats(20, 1.0F);
-        p.hurtResistantTime = 200;
-        McMistery.network.sendTo(new PacketCrash(4), p);
+        p.getFoodData().eat(20, 1.0F);
+        p.invulnerableTime = 200;
+        Net.send(p, new Net.Crash(4));
     }
 }

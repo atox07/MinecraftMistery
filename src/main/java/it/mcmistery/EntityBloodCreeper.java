@@ -1,63 +1,55 @@
 package it.mcmistery;
 
-import net.minecraft.entity.EntityLiving;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.DamageSource;
-import net.minecraft.world.World;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 
 /** Compare, sibila per un secondo e mezzo ed elimina il suo bersaglio. */
-public class EntityBloodCreeper extends EntityLiving {
+public class EntityBloodCreeper extends Mob {
     private int miccia = 30;
-    private EntityPlayerMP bersaglio;
+    private ServerPlayer bersaglio;
     /** true solo per l'apparizione al milione di blocchi (una volta per giocatore). */
     boolean naturale;
 
-    public EntityBloodCreeper(World world) {
-        super(world);
-        setSize(0.6F, 1.7F);
-        isImmuneToFire = true;
+    public EntityBloodCreeper(EntityType<? extends EntityBloodCreeper> type, Level level) {
+        super(type, level);
     }
 
-    void punta(EntityPlayerMP p) {
+    void punta(ServerPlayer p) {
         bersaglio = p;
     }
 
     @Override
-    protected void updateEntityActionState() {}
-
-    @Override
-    public void onLivingUpdate() {
-        super.onLivingUpdate();
-        if (worldObj.isRemote) return;
+    public void aiStep() {
+        super.aiStep();
+        if (level().isClientSide) return;
         if (bersaglio == null) {
-            EntityPlayer p = worldObj.getClosestPlayerToEntity(this, 64.0D);
-            if (p instanceof EntityPlayerMP) bersaglio = (EntityPlayerMP) p;
+            Player p = level().getNearestPlayer(this, 64.0D);
+            if (p instanceof ServerPlayer sp) bersaglio = sp;
             return;
         }
-        if (!bersaglio.isEntityAlive() || !worldObj.playerEntities.contains(bersaglio)) {
-            setDead();
+        if (!bersaglio.isAlive() || bersaglio.isRemoved()) {
+            discard();
             return;
         }
-        float yaw = (float) (Math.atan2(bersaglio.posZ - posZ, bersaglio.posX - posX) * 180.0D / Math.PI) - 90.0F;
-        rotationYaw = rotationYawHead = renderYawOffset = yaw;
-        if (miccia == 30) worldObj.playSoundAtEntity(this, "creeper.primed", 2.0F, 0.5F);
+        Util.face(this, bersaglio);
+        if (miccia == 30) Util.snd(this, "entity.creeper.primed", 2.0F, 0.5F);
         if (--miccia <= 0) {
             BloodEvents.uccidi(bersaglio, naturale);
-            boolean danni = worldObj.getGameRules().getGameRuleBooleanValue("mobGriefing");
-            worldObj.createExplosion(this, posX, posY + 1.0D, posZ, 4.0F, danni);
-            setDead();
+            level().explode(this, getX(), getY() + 1.0D, getZ(), 4.0F, Level.ExplosionInteraction.MOB);
+            discard();
         }
     }
 
     @Override
-    public boolean attackEntityFrom(DamageSource source, float amount) {
-        return false;
-    }
+    public boolean hurt(DamageSource source, float amount) { return false; }
 
     @Override
-    public boolean writeToNBTOptional(NBTTagCompound nbt) {
-        return false;
-    }
+    public boolean removeWhenFarAway(double d) { return false; }
+
+    @Override
+    public boolean shouldBeSaved() { return false; }
 }

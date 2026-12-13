@@ -1,9 +1,56 @@
 plugins {
-    id 'java'
-    id 'com.gtnewhorizons.retrofuturagradle' version '2.0.2'
+    id 'eclipse'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
-group = 'it.mcmistery'
+
 version = '1.0.0'
-java { toolchain { languageVersion = JavaLanguageVersion.of(8) } }
-minecraft { mcVersion = '1.7.10' }
-tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+group = 'it.mcmistery'
+
+base {
+    archivesName = 'mcmistery'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            mods {
+                mcmistery {
+                    source sourceSets.main
+                }
+            }
+        }
+        client {
+        }
+        server {
+            args '--nogui'
+        }
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+}
+
+tasks.named('jar', Jar).configure {
+    manifest.attributes([
+        'Specification-Title'   : 'mcmistery',
+        'Specification-Vendor'  : 'it.mcmistery',
+        'Specification-Version' : '1',
+        'Implementation-Title'  : 'mcmistery',
+        'Implementation-Version': project.version,
+        'Implementation-Vendor' : 'it.mcmistery'
+    ])
+    finalizedBy 'reobfJar'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

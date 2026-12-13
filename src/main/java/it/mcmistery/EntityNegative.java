@@ -1,19 +1,19 @@
 package it.mcmistery;
 
 import java.util.List;
-import net.minecraft.entity.EntityCreature;
-import net.minecraft.entity.EntityLiving;
-import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.ChatComponentText;
-import net.minecraft.util.DamageSource;
-import net.minecraft.world.World;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 
 /** 14.5.7.1.20.9.22.5 = N.E.G.A.T.I.V.E. Resta finche' non esci dal mondo. */
-public class EntityNegative extends EntityCreature {
+public class EntityNegative extends PathfinderMob {
     private static final String[] NUMERI = {"14", "5", "7", "1", "20", "9", "22", "5"};
     private static final String[] FRASI = {
         "You must pay for what you have done.", "You can't undo it.", "Everything turns.",
@@ -21,29 +21,20 @@ public class EntityNegative extends EntityCreature {
 
     private int prossimaFrase = 600;
 
-    public EntityNegative(World world) {
-        super(world);
-        setSize(0.6F, 1.8F);
-        stepHeight = 1.0F;
-        tasks.addTask(0, new EntityAISwimming(this));
+    public EntityNegative(EntityType<? extends EntityNegative> type, Level level) {
+        super(type, level);
+        setMaxUpStep(1.0F);
     }
 
     @Override
-    protected boolean isAIEnabled() {
-        return true;
-    }
-
-    @Override
-    protected void applyEntityAttributes() {
-        super.applyEntityAttributes();
-        getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(1.0D);
-        getEntityAttribute(SharedMonsterAttributes.followRange).setBaseValue(48.0D);
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
     }
 
     /** Il nome muta ogni volta, entro i 16 caratteri di un gamertag. */
     private String nome() {
-        int inizio = rand.nextInt(NUMERI.length);
-        int passo = rand.nextBoolean() ? 1 : NUMERI.length - 1;
+        int inizio = random.nextInt(NUMERI.length);
+        int passo = random.nextBoolean() ? 1 : NUMERI.length - 1;
         String s = NUMERI[inizio];
         for (int i = 1; i < NUMERI.length; i++) {
             String n = NUMERI[(inizio + i * passo) % NUMERI.length];
@@ -54,61 +45,59 @@ public class EntityNegative extends EntityCreature {
     }
 
     private void scrivi(String testo) {
-        for (Object o : worldObj.playerEntities) {
-            ((EntityPlayer) o).addChatMessage(new ChatComponentText("<" + nome() + "> " + testo));
-        }
+        Util.tell(level(), Component.literal("<" + nome() + "> " + testo));
     }
 
     @Override
-    public void onLivingUpdate() {
-        super.onLivingUpdate();
-        if (worldObj.isRemote) return;
-        EntityPlayer p = worldObj.getClosestPlayerToEntity(this, -1.0D);
+    public void aiStep() {
+        super.aiStep();
+        if (level().isClientSide) return;
+        Player p = level().getNearestPlayer(getX(), getY(), getZ(), -1.0D, false);
         if (p == null) {
-            setDead();
+            discard();
             return;
         }
-        if (ticksExisted % 40 == 1) {
-            for (Object o : worldObj.playerEntities) {
-                McMistery.network.sendTo(new PacketCrash(3), (EntityPlayerMP) o);
+        if (tickCount % 40 == 1) {
+            for (Player o : level().players()) {
+                if (o instanceof ServerPlayer sp) Net.send(sp, new Net.Crash(3));
             }
         }
-        getLookHelper().setLookPositionWithEntity(p, 30.0F, 30.0F);
-        double d = getDistanceToEntity(p);
+        getLookControl().setLookAt(p, 30.0F, 30.0F);
+        double d = distanceTo(p);
         if (d > 40) {
-            setPosition(p.posX + 6, p.posY + 1, p.posZ + 6);
-        } else if (ticksExisted % 15 == 0) {
+            setPos(p.getX() + 6, p.getY() + 1, p.getZ() + 6);
+        } else if (tickCount % 15 == 0) {
             // corre: vicino a te o in giro
-            double x = d > 10 ? p.posX : posX + rand.nextInt(21) - 10;
-            double z = d > 10 ? p.posZ : posZ + rand.nextInt(21) - 10;
-            getNavigator().tryMoveToXYZ(x, d > 10 ? p.boundingBox.minY : posY, z, 0.36D);
+            double x = d > 10 ? p.getX() : getX() + random.nextInt(21) - 10;
+            double z = d > 10 ? p.getZ() : getZ() + random.nextInt(21) - 10;
+            getNavigation().moveTo(x, d > 10 ? p.getBoundingBox().minY : getY(), z, Util.v(5.5D));
         }
         uccidi();
-        if (ticksExisted == 40) scrivi(FRASI[0]);
+        if (tickCount == 40) scrivi(FRASI[0]);
         if (--prossimaFrase <= 0) {
-            scrivi(FRASI[rand.nextInt(FRASI.length)]);
-            prossimaFrase = 500 + rand.nextInt(900);
+            scrivi(FRASI[random.nextInt(FRASI.length)]);
+            prossimaFrase = 500 + random.nextInt(900);
         }
     }
 
     private void uccidi() {
-        List<?> vicini = worldObj.getEntitiesWithinAABB(EntityLiving.class, boundingBox.expand(0.5D, 0.2D, 0.5D));
-        for (Object o : vicini) {
-            EntityLiving e = (EntityLiving) o;
+        List<Mob> vicini = level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(0.5D, 0.2D, 0.5D));
+        for (Mob e : vicini) {
             // le altre creature mistery sono risparmiate
             if (e == this || e.getClass().getName().startsWith("it.mcmistery")) continue;
-            e.attackEntityFrom(DamageSource.causeMobDamage(this), 10000.0F);
+            e.hurt(damageSources().mobAttack(this), 10000.0F);
         }
     }
 
     @Override
-    public boolean attackEntityFrom(DamageSource source, float amount) {
-        if (source == DamageSource.outOfWorld) setDead();
+    public boolean hurt(DamageSource source, float amount) {
+        if (source.is(DamageTypes.FELL_OUT_OF_WORLD) || source.is(DamageTypes.GENERIC_KILL)) discard();
         return false;
     }
 
     @Override
-    public boolean writeToNBTOptional(NBTTagCompound nbt) {
-        return false;
-    }
+    public boolean removeWhenFarAway(double d) { return false; }
+
+    @Override
+    public boolean shouldBeSaved() { return false; }
 }

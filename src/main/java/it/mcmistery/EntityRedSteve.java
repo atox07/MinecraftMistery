@@ -2,27 +2,31 @@ package it.mcmistery;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.block.Block;
-import net.minecraft.entity.EntityCreature;
-import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAISwimming;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.init.Blocks;
-import net.minecraft.init.Items;
-import net.minecraft.inventory.IInventory;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.tileentity.TileEntityChest;
-import net.minecraft.util.ChatComponentText;
-import net.minecraft.util.DamageSource;
-import net.minecraft.util.IChatComponent;
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.util.MathHelper;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldServer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Red Steve. Tre modi:
@@ -30,55 +34,45 @@ import net.minecraft.world.WorldServer;
  * 1 = cacciatore: fermo, poi ti attraversa e ti uccide,
  * 2 = inquilino: vive dove vivevi tu, taglia legna e riempie le tue casse.
  */
-public class EntityRedSteve extends EntityCreature {
-    public static final int MODO = 20;
-
-    private static class Presa extends DamageSource {
-        Presa() {
-            super("mcmistery.redsteve");
-            setDamageBypassesArmor();
-            setDamageAllowedInCreativeMode();
-            setDamageIsAbsolute();
-        }
-
-        @Override
-        public IChatComponent func_151519_b(EntityLivingBase morto) {
-            return new ChatComponentText("\u00a74" + morto.getCommandSenderName() + " was taken by Red Steve");
-        }
-    }
+public class EntityRedSteve extends PathfinderMob {
+    private static final EntityDataAccessor<Integer> MODO =
+            SynchedEntityData.defineId(EntityRedSteve.class, EntityDataSerializers.INT);
 
     private int tempo;
     private int casaX, casaY, casaZ;
     private String proprietario = "";
     private final List<ItemStack> zaino = new ArrayList<ItemStack>();
-    private int obiettivoX, obiettivoY, obiettivoZ;
-    private boolean haObiettivo;
+    private BlockPos obiettivo;
 
-    public EntityRedSteve(World world) {
-        super(world);
-        setSize(0.6F, 1.8F);
-        stepHeight = 1.0F;
-        tasks.addTask(0, new EntityAISwimming(this));
+    public EntityRedSteve(EntityType<? extends EntityRedSteve> type, Level level) {
+        super(type, level);
+        setMaxUpStep(1.0F);
     }
 
     @Override
-    protected void entityInit() {
-        super.entityInit();
-        dataWatcher.addObject(MODO, Integer.valueOf(0));
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(MODO, 0);
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
     }
 
     public int getModo() {
-        return dataWatcher.getWatchableObjectInt(MODO);
+        return entityData.get(MODO);
     }
 
     public void setModo(int modo) {
-        dataWatcher.updateObject(MODO, Integer.valueOf(modo));
-        noClip = modo == 1;
+        entityData.set(MODO, modo);
+        noPhysics = modo == 1;
+        setNoGravity(modo == 1);
         if (modo == 2) {
-            setCurrentItemOrArmor(0, new ItemStack(Items.stone_axe));
-            getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(40.0D); // doppia vita
+            setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_AXE));
+            getAttribute(Attributes.MAX_HEALTH).setBaseValue(40.0D); // doppia vita
             setHealth(40.0F);
-            func_110163_bv(); // non despawna
+            setPersistenceRequired();
         }
     }
 
@@ -90,22 +84,9 @@ public class EntityRedSteve extends EntityCreature {
     }
 
     @Override
-    protected boolean isAIEnabled() {
-        return true;
-    }
-
-    @Override
-    protected void applyEntityAttributes() {
-        super.applyEntityAttributes();
-        getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(1.0D);
-        getEntityAttribute(SharedMonsterAttributes.followRange).setBaseValue(48.0D);
-    }
-
-    @Override
-    public void onLivingUpdate() {
-        super.onLivingUpdate();
-        updateArmSwingProgress();
-        if (worldObj.isRemote) return;
+    public void aiStep() {
+        super.aiStep();
+        if (level().isClientSide) return;
         tempo++;
         int modo = getModo();
         if (modo == 0) statua();
@@ -113,176 +94,179 @@ public class EntityRedSteve extends EntityCreature {
         else inquilino();
     }
 
-    private void guarda(EntityPlayer p) {
-        double dx = p.posX - posX, dz = p.posZ - posZ;
-        rotationYaw = rotationYawHead = renderYawOffset = (float) (Math.atan2(dz, dx) * 180.0D / Math.PI) - 90.0F;
-        double dy = (p.posY + p.getEyeHeight()) - (posY + 1.6D);
-        rotationPitch = (float) -(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * 180.0D / Math.PI);
-    }
-
     // ---- modo 0 ----
     private void statua() {
-        EntityPlayer p = worldObj.getClosestPlayerToEntity(this, 64.0D);
-        if (p != null) guarda(p);
-        if ((p != null && p.getDistanceToEntity(this) < 4.0F) || tempo > 36000) fumo();
+        Player p = level().getNearestPlayer(this, 64.0D);
+        if (p != null) Util.faceFull(this, p);
+        if ((p != null && p.distanceTo(this) < 4.0F) || tempo > 36000) fumo();
     }
 
     private void fumo() {
-        ((WorldServer) worldObj).func_147487_a("largesmoke", posX, posY + 1.0D, posZ, 50, 0.3D, 0.8D, 0.3D, 0.02D);
-        setDead();
+        Util.smoke(level(), getX(), getY() + 1.0D, getZ(), 50, 0.3D, 0.8D, 0.3D, 0.02D);
+        discard();
     }
 
     // ---- modo 1 ----
     private void cacciatore() {
-        EntityPlayer p = worldObj.getClosestPlayerToEntity(this, 64.0D);
-        if (p == null || !(p instanceof EntityPlayerMP)) {
-            if (tempo > 200) setDead();
+        Player p = level().getNearestPlayer(this, 64.0D);
+        if (!(p instanceof ServerPlayer sp)) {
+            if (tempo > 200) discard();
             return;
         }
-        motionY = 0;
-        guarda(p);
+        setDeltaMovement(Vec3.ZERO);
+        Util.faceFull(this, p);
         if (tempo < 80) return; // prima resta fermo a guardarti
-        double dx = p.posX - posX, dy = p.posY - posY, dz = p.posZ - posZ;
+        double dx = p.getX() - getX(), dy = p.getY() - getY(), dz = p.getZ() - getZ();
         double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (d < 0.9D) {
-            RedSteveEvents.preso((EntityPlayerMP) p);
-            setDead();
+            RedSteveEvents.preso(sp);
+            discard();
             return;
         }
         double passo = 0.16D; // circa 3 blocchi al secondo, passa attraverso tutto
-        setPosition(posX + dx / d * passo, posY + dy / d * passo, posZ + dz / d * passo);
+        setPos(getX() + dx / d * passo, getY() + dy / d * passo, getZ() + dz / d * passo);
     }
 
     // ---- modo 2 ----
     private void inquilino() {
         if (casaX == 0 && casaY == 0 && casaZ == 0) return;
         if (!zaino.isEmpty()) {
-            TileEntityChest cassa = cassaVicina();
+            ChestBlockEntity cassa = cassaVicina();
             if (cassa != null) {
-                if (getDistanceSq(cassa.xCoord + 0.5D, cassa.yCoord, cassa.zCoord + 0.5D) < 6.0D) {
-                    swingItem();
+                BlockPos c = cassa.getBlockPos();
+                if (distanceToSqr(c.getX() + 0.5D, c.getY(), c.getZ() + 0.5D) < 6.0D) {
+                    swing(InteractionHand.MAIN_HAND);
                     deposita(cassa);
                 } else if (tempo % 20 == 0) {
-                    getNavigator().tryMoveToXYZ(cassa.xCoord + 0.5D, cassa.yCoord, cassa.zCoord + 0.5D, 0.23D);
+                    getNavigation().moveTo(c.getX() + 0.5D, c.getY(), c.getZ() + 0.5D, Util.v(2.3D));
                 }
             } else {
                 zaino.clear(); // nessuna cassa: butta via
             }
             return;
         }
-        if (tempo % 40 == 0 && !haObiettivo) cercaLegna();
-        if (haObiettivo) {
-            if (getDistanceSq(obiettivoX + 0.5D, obiettivoY + 0.5D, obiettivoZ + 0.5D) < 9.0D) {
-                Block b = worldObj.getBlock(obiettivoX, obiettivoY, obiettivoZ);
-                if (b == Blocks.log || b == Blocks.log2) {
-                    swingItem();
-                    zaino.add(new ItemStack(Item.getItemFromBlock(b), 1, worldObj.getBlockMetadata(
-                            obiettivoX, obiettivoY, obiettivoZ) & 3));
-                    worldObj.playAuxSFX(2001, obiettivoX, obiettivoY, obiettivoZ, Block.getIdFromBlock(b));
-                    worldObj.setBlockToAir(obiettivoX, obiettivoY, obiettivoZ);
+        if (tempo % 40 == 0 && obiettivo == null) cercaLegna();
+        if (obiettivo != null) {
+            if (distanceToSqr(obiettivo.getX() + 0.5D, obiettivo.getY() + 0.5D, obiettivo.getZ() + 0.5D) < 9.0D) {
+                BlockState b = level().getBlockState(obiettivo);
+                if (b.is(BlockTags.LOGS)) {
+                    swing(InteractionHand.MAIN_HAND);
+                    zaino.add(new ItemStack(b.getBlock().asItem()));
+                    level().levelEvent(2001, obiettivo, net.minecraft.world.level.block.Block.getId(b));
+                    level().removeBlock(obiettivo, false);
                 }
-                haObiettivo = false;
+                obiettivo = null;
             } else if (tempo % 20 == 0) {
-                getNavigator().tryMoveToXYZ(obiettivoX + 0.5D, obiettivoY, obiettivoZ + 0.5D, 0.23D);
+                getNavigation().moveTo(obiettivo.getX() + 0.5D, obiettivo.getY(), obiettivo.getZ() + 0.5D, Util.v(2.3D));
             }
-        } else if (getNavigator().noPath() && tempo % 60 == 0) {
-            getNavigator().tryMoveToXYZ(casaX + rand.nextInt(21) - 10, casaY, casaZ + rand.nextInt(21) - 10, 0.2D);
+        } else if (getNavigation().isDone() && tempo % 60 == 0) {
+            getNavigation().moveTo(casaX + random.nextInt(21) - 10, casaY, casaZ + random.nextInt(21) - 10, Util.v(1.8D));
         }
         if (tempo % 100 == 0) {
             // come un giocatore: ogni tanto guarda in giro
-            rotationYawHead = rotationYaw = rand.nextInt(360);
+            float yaw = random.nextInt(360);
+            setYRot(yaw);
+            setYHeadRot(yaw);
         }
     }
 
     private void cercaLegna() {
-        if (!worldObj.getGameRules().getGameRuleBooleanValue("mobGriefing")) return;
-        int bx = MathHelper.floor_double(posX), by = MathHelper.floor_double(posY), bz = MathHelper.floor_double(posZ);
+        if (!Util.griefing(level())) return;
+        int bx = Mth.floor(getX()), by = Mth.floor(getY()), bz = Mth.floor(getZ());
         int migliore = Integer.MAX_VALUE;
         for (int x = -10; x <= 10; x++) {
             for (int y = -3; y <= 8; y++) {
                 for (int z = -10; z <= 10; z++) {
-                    Block b = worldObj.getBlock(bx + x, by + y, bz + z);
-                    if ((b == Blocks.log || b == Blocks.log2) && x * x + y * y + z * z < migliore) {
+                    BlockPos pos = new BlockPos(bx + x, by + y, bz + z);
+                    if (level().getBlockState(pos).is(BlockTags.LOGS) && x * x + y * y + z * z < migliore) {
                         migliore = x * x + y * y + z * z;
-                        obiettivoX = bx + x;
-                        obiettivoY = by + y;
-                        obiettivoZ = bz + z;
-                        haObiettivo = true;
+                        obiettivo = pos;
                     }
                 }
             }
         }
     }
 
-    private TileEntityChest cassaVicina() {
-        TileEntityChest migliore = null;
+    private ChestBlockEntity cassaVicina() {
+        ChestBlockEntity migliore = null;
         double dist = 24 * 24;
-        for (Object o : worldObj.loadedTileEntityList) {
-            if (!(o instanceof TileEntityChest)) continue;
-            TileEntity t = (TileEntity) o;
-            double d = (t.xCoord - casaX) * (double) (t.xCoord - casaX) + (t.zCoord - casaZ) * (double) (t.zCoord - casaZ);
-            if (d < dist) {
-                dist = d;
-                migliore = (TileEntityChest) o;
+        for (int cx = (casaX - 24) >> 4; cx <= (casaX + 24) >> 4; cx++) {
+            for (int cz = (casaZ - 24) >> 4; cz <= (casaZ + 24) >> 4; cz++) {
+                LevelChunk chunk = level().getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                for (BlockEntity t : chunk.getBlockEntities().values()) {
+                    if (!(t instanceof ChestBlockEntity)) continue;
+                    BlockPos q = t.getBlockPos();
+                    double d = (q.getX() - casaX) * (double) (q.getX() - casaX) + (q.getZ() - casaZ) * (double) (q.getZ() - casaZ);
+                    if (d < dist) {
+                        dist = d;
+                        migliore = (ChestBlockEntity) t;
+                    }
+                }
             }
         }
         return migliore;
     }
 
-    private void deposita(IInventory cassa) {
+    private void deposita(ChestBlockEntity cassa) {
         while (!zaino.isEmpty()) {
             ItemStack s = zaino.remove(0);
             boolean messo = false;
-            for (int i = 0; i < cassa.getSizeInventory() && !messo; i++) {
-                ItemStack presente = cassa.getStackInSlot(i);
-                if (presente == null) {
-                    cassa.setInventorySlotContents(i, s);
+            for (int i = 0; i < cassa.getContainerSize() && !messo; i++) {
+                ItemStack presente = cassa.getItem(i);
+                if (presente.isEmpty()) {
+                    cassa.setItem(i, s);
                     messo = true;
-                } else if (presente.isItemEqual(s) && presente.stackSize + s.stackSize <= presente.getMaxStackSize()) {
-                    presente.stackSize += s.stackSize;
+                } else if (ItemStack.isSameItemSameTags(presente, s)
+                        && presente.getCount() + s.getCount() <= presente.getMaxStackSize()) {
+                    presente.grow(s.getCount());
                     messo = true;
                 }
             }
         }
-        cassa.markDirty();
+        cassa.setChanged();
     }
 
     // ---- danno e salvataggio ----
     @Override
-    public boolean attackEntityFrom(DamageSource source, float amount) {
-        int modo = getModo();
-        if (modo == 2 || source == DamageSource.outOfWorld) return super.attackEntityFrom(source, amount);
+    public boolean hurt(DamageSource source, float amount) {
+        if (getModo() == 2 || source.is(DamageTypes.FELL_OUT_OF_WORLD) || source.is(DamageTypes.GENERIC_KILL)) {
+            return super.hurt(source, amount);
+        }
         return false; // statua e cacciatore non si possono colpire
     }
 
     @Override
-    public void onDeath(DamageSource source) {
-        super.onDeath(source);
-        if (!worldObj.isRemote && getModo() == 2 && proprietario.length() > 0) {
-            NullData d = NullData.get(MinecraftServerOverworld.get());
+    public void die(DamageSource source) {
+        super.die(source);
+        if (!level().isClientSide && getModo() == 2 && proprietario.length() > 0 && level().getServer() != null) {
+            NullData d = NullData.get(level().getServer());
             d.liberati.add(proprietario);
-            d.markDirty();
+            d.setDirty();
         }
     }
 
     @Override
-    public boolean writeToNBTOptional(NBTTagCompound nbt) {
-        if (getModo() != 2) return false; // solo l'inquilino resta nel mondo
-        return super.writeToNBTOptional(nbt);
+    public boolean removeWhenFarAway(double d) { return getModo() != 2; }
+
+    /** Solo l'inquilino resta nel mondo. */
+    @Override
+    public boolean shouldBeSaved() {
+        return getModo() == 2 && super.shouldBeSaved();
     }
 
     @Override
-    public void writeEntityToNBT(NBTTagCompound nbt) {
-        super.writeEntityToNBT(nbt);
-        nbt.setInteger("rsModo", getModo());
-        nbt.setIntArray("rsCasa", new int[] {casaX, casaY, casaZ});
-        nbt.setString("rsProp", proprietario);
+    public void addAdditionalSaveData(CompoundTag nbt) {
+        super.addAdditionalSaveData(nbt);
+        nbt.putInt("rsModo", getModo());
+        nbt.putIntArray("rsCasa", new int[] {casaX, casaY, casaZ});
+        nbt.putString("rsProp", proprietario);
     }
 
     @Override
-    public void readEntityFromNBT(NBTTagCompound nbt) {
-        super.readEntityFromNBT(nbt);
-        setModo(nbt.getInteger("rsModo"));
+    public void readAdditionalSaveData(CompoundTag nbt) {
+        super.readAdditionalSaveData(nbt);
+        setModo(nbt.getInt("rsModo"));
         int[] c = nbt.getIntArray("rsCasa");
         if (c.length == 3) {
             casaX = c[0];

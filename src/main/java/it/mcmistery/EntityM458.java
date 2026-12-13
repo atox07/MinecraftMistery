@@ -1,45 +1,35 @@
 package it.mcmistery;
 
-import net.minecraft.entity.EntityLiving;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.DamageSource;
-import net.minecraft.world.World;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 
 /** Fantoccio del regista: fissa il giocatore. Le azioni le decide M458Events. */
-public class EntityM458 extends EntityLiving {
-    public EntityM458(World world) {
-        super(world);
-        setSize(0.6F, 1.8F);
-        isImmuneToFire = true;
-        noClip = false;
+public class EntityM458 extends Mob {
+    public EntityM458(EntityType<? extends EntityM458> type, Level level) {
+        super(type, level);
     }
 
     @Override
-    protected void updateEntityActionState() {}
-
-    @Override
-    public void onLivingUpdate() {
-        super.onLivingUpdate();
-        if (worldObj.isRemote) return;
-        EntityPlayer p = worldObj.getClosestPlayerToEntity(this, 64.0D);
+    public void aiStep() {
+        super.aiStep();
+        if (level().isClientSide) return;
+        Player p = level().getNearestPlayer(this, 64.0D);
         if (p == null) {
-            if (ticksExisted > 200) setDead();
+            if (tickCount > 200) discard();
             return;
         }
-        double dx = p.posX - posX, dz = p.posZ - posZ;
-        rotationYaw = rotationYawHead = renderYawOffset = (float) (Math.atan2(dz, dx) * 180.0D / Math.PI) - 90.0F;
-        double dy = (p.posY + p.getEyeHeight()) - (posY + 1.6D);
-        rotationPitch = (float) -(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * 180.0D / Math.PI);
+        Util.faceFull(this, p);
     }
 
     @Override
-    public boolean attackEntityFrom(DamageSource source, float amount) {
-        return false;
-    }
+    public boolean hurt(DamageSource source, float amount) { return false; }
 
     @Override
-    public boolean writeToNBTOptional(NBTTagCompound nbt) {
-        return false;
-    }
+    public boolean removeWhenFarAway(double d) { return false; }
+
+    @Override
+    public boolean shouldBeSaved() { return false; }
 }

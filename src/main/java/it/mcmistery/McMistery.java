@@ -1,125 +1,256 @@
 package it.mcmistery;
 
-import cpw.mods.fml.common.FMLCommonHandler;
-import cpw.mods.fml.common.Mod;
-import cpw.mods.fml.common.SidedProxy;
-import cpw.mods.fml.common.event.FMLInitializationEvent;
-import cpw.mods.fml.common.network.NetworkRegistry;
-import cpw.mods.fml.common.network.simpleimpl.SimpleNetworkWrapper;
-import cpw.mods.fml.common.registry.EntityRegistry;
-import cpw.mods.fml.common.registry.GameRegistry;
-import cpw.mods.fml.relauncher.Side;
-import net.minecraft.block.Block;
-import net.minecraft.creativetab.CreativeTabs;
-import net.minecraft.entity.EnumCreatureType;
-import net.minecraft.init.Items;
-import net.minecraft.item.Item;
-import net.minecraft.stats.Achievement;
-import net.minecraft.world.biome.BiomeGenBase;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
-@Mod(modid = McMistery.MODID, name = "Minecraft Mistery", version = "1.0.0")
+@Mod(McMistery.MODID)
 public class McMistery {
     public static final String MODID = "mcmistery";
-    public static SimpleNetworkWrapper network;
 
-    @Mod.Instance(MODID)
-    public static McMistery instance;
+    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, MODID);
+    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MODID);
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MODID);
+    public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
-    @SidedProxy(clientSide = "it.mcmistery.client.ClientProxy", serverSide = "it.mcmistery.CommonProxy")
-    public static CommonProxy proxy;
+    // ---------- blocco ----------
+    public static final RegistryObject<Block> BLOCCO_NULLO = BLOCKS.register("blocco_nullo",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .strength(1.5F, 6.0F).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Item> BLOCCO_NULLO_ITEM = ITEMS.register("blocco_nullo",
+            () -> new BlockItem(BLOCCO_NULLO.get(), new Item.Properties()));
 
-    public static final CreativeTabs TAB = new CreativeTabs(MODID) {
-        @Override
-        public Item getTabIconItem() {
-            return uovo;
+    // ---------- entita' ----------
+    public static final RegistryObject<EntityType<EntityWhiteEnderman>> ENDERMAN_BIANCO =
+            mob("enderman_bianco", EntityWhiteEnderman::new, MobCategory.MONSTER, 0.6F, 2.9F, 8, true);
+    public static final RegistryObject<EntityType<EntityNull>> NULL =
+            mob("null", EntityNull::new, MobCategory.MISC, 0.6F, 1.8F, 8, true);
+    public static final RegistryObject<EntityType<EntityWither4>> WITHER4 =
+            mob("wither4", EntityWither4::new, MobCategory.MONSTER, 1.8F, 4.0F, 10, true);
+    public static final RegistryObject<EntityType<EntityIntruder>> INTRUDER =
+            mob("intruder", EntityIntruder::new, MobCategory.MISC, 0.6F, 1.8F, 8, false);
+    public static final RegistryObject<EntityType<EntityError>> ERROR =
+            mob("error", EntityError::new, MobCategory.MISC, 0.6F, 1.8F, 8, true);
+    public static final RegistryObject<EntityType<EntityFrostGirl>> FROSTGIRL =
+            mob("frostgirl", EntityFrostGirl::new, MobCategory.MISC, 0.6F, 1.8F, 10, false);
+    public static final RegistryObject<EntityType<EntityNegative>> NEGATIVE =
+            mob("negative", EntityNegative::new, MobCategory.MISC, 0.6F, 1.8F, 8, false);
+    public static final RegistryObject<EntityType<EntityBloodCreeper>> BLOOD_CREEPER =
+            mob("blood_creeper", EntityBloodCreeper::new, MobCategory.MISC, 0.6F, 1.7F, 8, true);
+    public static final RegistryObject<EntityType<EntityHerobrine>> HEROBRINE =
+            mob("herobrine", EntityHerobrine::new, MobCategory.MISC, 0.6F, 1.8F, 8, true);
+    public static final RegistryObject<EntityType<EntityE303>> ENTITY303 =
+            mob("entity303", EntityE303::new, MobCategory.MISC, 0.6F, 1.8F, 8, true);
+    public static final RegistryObject<EntityType<EntityLick>> LICK =
+            mob("lick", EntityLick::new, MobCategory.MISC, 0.6F, 1.8F, 8, false);
+    public static final RegistryObject<EntityType<EntityM458>> ENTITY_M458 =
+            mob("entity_m458", EntityM458::new, MobCategory.MISC, 0.6F, 1.8F, 8, true);
+    public static final RegistryObject<EntityType<EntityRedSteve>> REDSTEVE =
+            mob("redsteve", EntityRedSteve::new, MobCategory.MISC, 0.6F, 1.8F, 8, false);
+
+    private static <T extends Mob> RegistryObject<EntityType<T>> mob(String nome, EntityType.EntityFactory<T> factory,
+            MobCategory cat, float w, float h, int range, boolean fuoco) {
+        return ENTITIES.register(nome, () -> {
+            EntityType.Builder<T> b = EntityType.Builder.of(factory, cat).sized(w, h).clientTrackingRange(range);
+            if (fuoco) b.fireImmune();
+            return b.build(nome);
+        });
+    }
+
+    // ---------- uova ----------
+    private static final int BIANCO = 0xFFFFFF, VERDE = 0x00E640;
+
+    public static final RegistryObject<Item> UOVO_ENDERMAN_BIANCO = egg("uovo_enderman_bianco", BIANCO, VERDE, ctx -> {
+        EntityWhiteEnderman e = spawn(ENDERMAN_BIANCO, ctx);
+        e.setPersistenceRequired();
+        return consuma(ctx);
+    });
+    public static final RegistryObject<Item> UOVO_NULL = egg("uovo_null", 0x111111, 0xFF0000, ctx -> {
+        EntityNull n = ENTITY_NULL(ctx);
+        // accovacciato: prova subito il jumpscare. Questo uovo non si consuma.
+        if (ctx.getPlayer() instanceof ServerPlayer sp && sp.isShiftKeyDown()) n.jumpscare(sp);
+        ctx.getLevel().addFreshEntity(n);
+        return InteractionResult.SUCCESS;
+    });
+    public static final RegistryObject<Item> UOVO_WITHER4 = egg("uovo_wither4", BIANCO, VERDE, ctx -> {
+        EntityWither4 e = create(WITHER4, ctx);
+        e.makeInvulnerable();
+        ctx.getLevel().addFreshEntity(e);
+        return consuma(ctx);
+    });
+    public static final RegistryObject<Item> UOVO_INTRUDER = egg("uovo_intruder", BIANCO, VERDE, ctx -> {
+        Vec3 p = posto(ctx);
+        // con Shift compare la versione gigante
+        IntruderEvents.entra(ctx.getLevel(), p.x, p.y, p.z, ctx.getPlayer() != null && ctx.getPlayer().isShiftKeyDown());
+        return consuma(ctx);
+    });
+    public static final RegistryObject<Item> UOVO_ERROR = egg("uovo_error", BIANCO, VERDE, ctx -> {
+        spawn(ERROR, ctx);
+        return consuma(ctx);
+    });
+    public static final RegistryObject<Item> UOVO_FROSTGIRL = egg("uovo_frostgirl", BIANCO, VERDE, ctx -> {
+        Vec3 p = posto(ctx);
+        FrostEvents.entra(ctx.getLevel(), p.x, p.y, p.z);
+        return consuma(ctx);
+    });
+    public static final RegistryObject<Item> UOVO_NEGATIVE = egg("uovo_negative", BIANCO, VERDE, ctx -> {
+        spawn(NEGATIVE, ctx);
+        return consuma(ctx);
+    });
+    public static final RegistryObject<Item> UOVO_SANGUE = egg("uovo_sangue", BIANCO, VERDE, ctx -> {
+        spawn(BLOOD_CREEPER, ctx);
+        return consuma(ctx);
+    });
+    public static final RegistryObject<Item> UOVO_HEROBRINE = egg("uovo_herobrine", BIANCO, VERDE, ctx -> {
+        // compare lontano, come nel gioco normale
+        if (ctx.getPlayer() instanceof ServerPlayer sp && HeroEvents.spawna(sp)) return consuma(ctx);
+        return InteractionResult.SUCCESS;
+    });
+    public static final RegistryObject<Item> UOVO_ENTITY303 = egg("uovo_entity303", BIANCO, VERDE, ctx -> {
+        if (ctx.getPlayer() instanceof ServerPlayer sp && E303Events.spawna(sp)) return consuma(ctx);
+        return InteractionResult.SUCCESS;
+    });
+    public static final RegistryObject<Item> UOVO_LICK = egg("uovo_lick", BIANCO, VERDE, ctx -> {
+        if (!(ctx.getPlayer() instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
+        // con Shift lascia solo una L (o una croce) sul terreno
+        if (sp.isShiftKeyDown()) LickEvents.segno(sp, sp.getRandom().nextBoolean());
+        else if (LickEvents.appariDietro(sp)) return consuma(ctx);
+        return InteractionResult.SUCCESS;
+    });
+    public static final RegistryObject<Item> UOVO_M458 = egg("uovo_m458", BIANCO, VERDE, ctx -> {
+        if (ctx.getPlayer() instanceof ServerPlayer sp && Util.persisted(sp).getInt("m458") == 0) {
+            M458Events.inizia(sp);
+            return consuma(ctx);
         }
-    };
-    public static Item uovo;
-    public static Achievement ACH_RUN;
-    public static Item uovoNull;
-    public static Block bloccoNullo;
-
-    @Mod.EventHandler
-    public void init(FMLInitializationEvent event) {
-        ACH_RUN = new Achievement("achievement.mcmistery.run", "mcmistery.run", 0, 0, Items.leather_boots, null);
-        ACH_RUN.initIndependentStat().registerStat();
-        uovo = new ItemMisteryEgg(false).setCreativeTab(TAB);
-        GameRegistry.registerItem(uovo, "uovo_enderman_bianco");
-
-        network = NetworkRegistry.INSTANCE.newSimpleChannel(MODID);
-        network.registerMessage(PacketGrab.Handler.class, PacketGrab.class, 0, Side.CLIENT);
-        network.registerMessage(PacketSkin.Handler.class, PacketSkin.class, 2, Side.CLIENT);
-
-        EntityRegistry.registerGlobalEntityID(EntityWhiteEnderman.class, MODID + ".EndermanBianco",
-                EntityRegistry.findGlobalUniqueEntityId());
-        EntityRegistry.registerModEntity(EntityWhiteEnderman.class, "EndermanBianco", 0, this, 80, 3, true);
-
-        // Raro: peso 1 (l'enderman normale ha 10)
-        for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray()) {
-            if (biome != null && biome != BiomeGenBase.hell && biome != BiomeGenBase.sky
-                    && biome != BiomeGenBase.mushroomIsland && biome != BiomeGenBase.mushroomIslandShore) {
-                EntityRegistry.addSpawn(EntityWhiteEnderman.class, 1, 1, 1, EnumCreatureType.monster, biome);
-            }
+        return InteractionResult.SUCCESS;
+    });
+    public static final RegistryObject<Item> UOVO_REDSTEVE = egg("uovo_redsteve", BIANCO, VERDE, ctx -> {
+        if (ctx.getPlayer() instanceof ServerPlayer sp) {
+            RedSteveEvents.costruisciCasetta(sp, 5, true);
+            return consuma(ctx);
         }
-        uovoNull = new ItemMisteryEgg(true).setCreativeTab(TAB);
-        GameRegistry.registerItem(uovoNull, "uovo_null");
-        bloccoNullo = new BlockNull().setCreativeTab(TAB);
-        GameRegistry.registerBlock(bloccoNullo, "blocco_nullo");
-        EntityRegistry.registerModEntity(EntityNull.class, "Null", 1, this, 80, 3, true);
-        network.registerMessage(PacketCrash.Handler.class, PacketCrash.class, 1, Side.CLIENT);
-        NullEvents eventi = new NullEvents();
-        FMLCommonHandler.instance().bus().register(eventi);
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(eventi);
-        Item uovoWither = new ItemWitherEgg().setCreativeTab(TAB);
-        GameRegistry.registerItem(uovoWither, "uovo_wither4");
-        EntityRegistry.registerModEntity(EntityWither4.class, "Wither4", 2, this, 80, 3, true);
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Totem());
-        Item uovoIntruder = new ItemIntruderEgg().setCreativeTab(TAB);
-        GameRegistry.registerItem(uovoIntruder, "uovo_intruder");
-        EntityRegistry.registerModEntity(EntityIntruder.class, "TheIntruder", 3, this, 80, 3, true);
-        FMLCommonHandler.instance().bus().register(new IntruderEvents());
-        Item uovoError = new ItemErrorEgg().setCreativeTab(TAB);
-        GameRegistry.registerItem(uovoError, "uovo_error");
-        EntityRegistry.registerModEntity(EntityError.class, "Error", 4, this, 96, 3, true);
-        FMLCommonHandler.instance().bus().register(new ErrorEvents());
-        Item uovoFrost = new ItemFrostEgg().setCreativeTab(TAB);
-        GameRegistry.registerItem(uovoFrost, "uovo_frostgirl");
-        EntityRegistry.registerModEntity(EntityFrostGirl.class, "FrostGirl", 5, this, 160, 3, true);
-        FrostEvents frost = new FrostEvents();
-        FMLCommonHandler.instance().bus().register(frost);
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(frost);
-        Item uovoNegative = new ItemNegativeEgg().setCreativeTab(TAB);
-        GameRegistry.registerItem(uovoNegative, "uovo_negative");
-        EntityRegistry.registerModEntity(EntityNegative.class, "Negative", 6, this, 96, 3, true);
-        FMLCommonHandler.instance().bus().register(new NegativeEvents());
-        Item uovoSangue = new ItemBloodEgg().setCreativeTab(TAB);
-        GameRegistry.registerItem(uovoSangue, "uovo_sangue");
-        EntityRegistry.registerModEntity(EntityBloodCreeper.class, "BloodCreeper", 7, this, 80, 3, true);
-        FMLCommonHandler.instance().bus().register(new BloodEvents());
-        Item uovoHero = new ItemHeroEgg().setCreativeTab(TAB);
-        GameRegistry.registerItem(uovoHero, "uovo_herobrine");
-        EntityRegistry.registerModEntity(EntityHerobrine.class, "Herobrine", 8, this, 96, 3, true);
-        FMLCommonHandler.instance().bus().register(new HeroEvents());
-        Item uovo303 = new ItemE303Egg().setCreativeTab(TAB);
-        GameRegistry.registerItem(uovo303, "uovo_entity303");
-        EntityRegistry.registerModEntity(EntityE303.class, "Entity303", 9, this, 96, 3, true);
-        FMLCommonHandler.instance().bus().register(new E303Events());
-        Item uovoLick = new ItemLickEgg().setCreativeTab(TAB);
-        GameRegistry.registerItem(uovoLick, "uovo_lick");
-        EntityRegistry.registerModEntity(EntityLick.class, "Lick", 10, this, 96, 3, true);
-        LickEvents lick = new LickEvents();
-        FMLCommonHandler.instance().bus().register(lick);
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(lick);
-        Item uovoM458 = new ItemM458Egg().setCreativeTab(TAB);
-        GameRegistry.registerItem(uovoM458, "uovo_m458");
-        EntityRegistry.registerModEntity(EntityM458.class, "EntityM458", 11, this, 96, 3, true);
-        FMLCommonHandler.instance().bus().register(new M458Events());
-        Item uovoRed = new ItemRedSteveEgg().setCreativeTab(TAB);
-        GameRegistry.registerItem(uovoRed, "uovo_redsteve");
-        EntityRegistry.registerModEntity(EntityRedSteve.class, "RedSteve", 12, this, 96, 3, true);
-        RedSteveEvents rs = new RedSteveEvents();
-        FMLCommonHandler.instance().bus().register(rs);
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(rs);
-        proxy.init();
+        return InteractionResult.SUCCESS;
+    });
+
+    private static RegistryObject<Item> egg(String nome, int c1, int c2, EggItem.Use use) {
+        return ITEMS.register(nome, () -> new EggItem(c1, c2, use));
+    }
+
+    private static Vec3 posto(UseOnContext ctx) {
+        return Vec3.atBottomCenterOf(ctx.getClickedPos().relative(ctx.getClickedFace()));
+    }
+
+    private static <T extends Mob> T create(RegistryObject<EntityType<T>> tipo, UseOnContext ctx) {
+        T e = tipo.get().create(ctx.getLevel());
+        Vec3 p = posto(ctx);
+        e.moveTo(p.x, p.y, p.z, ctx.getLevel().random.nextFloat() * 360.0F, 0.0F);
+        return e;
+    }
+
+    private static <T extends Mob> T spawn(RegistryObject<EntityType<T>> tipo, UseOnContext ctx) {
+        T e = create(tipo, ctx);
+        ctx.getLevel().addFreshEntity(e);
+        return e;
+    }
+
+    private static EntityNull ENTITY_NULL(UseOnContext ctx) {
+        return create(NULL, ctx);
+    }
+
+    private static InteractionResult consuma(UseOnContext ctx) {
+        Player p = ctx.getPlayer();
+        if (p != null && !p.getAbilities().instabuild) ctx.getItemInHand().shrink(1);
+        return InteractionResult.SUCCESS;
+    }
+
+    // ---------- scheda creativa ----------
+    public static final RegistryObject<CreativeModeTab> TAB = TABS.register("mcmistery", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.mcmistery"))
+            .icon(() -> new ItemStack(UOVO_ENDERMAN_BIANCO.get()))
+            .displayItems((params, output) -> {
+                for (RegistryObject<Item> i : ITEMS.getEntries()) output.accept(i.get());
+            })
+            .build());
+
+    public McMistery() {
+        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        BLOCKS.register(bus);
+        ITEMS.register(bus);
+        ENTITIES.register(bus);
+        TABS.register(bus);
+        bus.addListener(this::setup);
+        bus.addListener(this::attributi);
+        bus.addListener(this::spawnPlacement);
+        MinecraftForge.EVENT_BUS.register(this);
+    }
+
+    private void setup(FMLCommonSetupEvent event) {
+        event.enqueueWork(Net::register);
+    }
+
+    private void attributi(EntityAttributeCreationEvent e) {
+        // creature "senza corpo": restano ferme, le muove il codice
+        e.put(NULL.get(), Mob.createMobAttributes().build());
+        e.put(ERROR.get(), Mob.createMobAttributes().build());
+        e.put(BLOOD_CREEPER.get(), Mob.createMobAttributes().build());
+        e.put(HEROBRINE.get(), Mob.createMobAttributes().build());
+        e.put(ENTITY303.get(), Mob.createMobAttributes().build());
+        e.put(ENTITY_M458.get(), Mob.createMobAttributes().build());
+
+        e.put(ENDERMAN_BIANCO.get(), Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 60.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.3D)
+                .add(Attributes.FOLLOW_RANGE, 32.0D).build());
+        e.put(WITHER4.get(), WitherBoss.createAttributes().add(Attributes.MAX_HEALTH, 600.0D).build());
+
+        // creature che camminano: velocita' 1.0 e poi si regola con il moltiplicatore
+        e.put(LICK.get(), Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, 1000.0D)
+                .add(Attributes.MOVEMENT_SPEED, 1.0D)
+                .add(Attributes.FOLLOW_RANGE, 64.0D)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D).build());
+        e.put(NEGATIVE.get(), Mob.createMobAttributes()
+                .add(Attributes.MOVEMENT_SPEED, 1.0D).add(Attributes.FOLLOW_RANGE, 48.0D).build());
+        e.put(INTRUDER.get(), Mob.createMobAttributes()
+                .add(Attributes.MOVEMENT_SPEED, 1.0D).add(Attributes.FOLLOW_RANGE, 32.0D).build());
+        e.put(FROSTGIRL.get(), Mob.createMobAttributes()
+                .add(Attributes.MOVEMENT_SPEED, 1.0D).add(Attributes.FOLLOW_RANGE, 40.0D).build());
+        e.put(REDSTEVE.get(), Mob.createMobAttributes()
+                .add(Attributes.MOVEMENT_SPEED, 1.0D).add(Attributes.FOLLOW_RANGE, 48.0D).build());
+    }
+
+    private void spawnPlacement(SpawnPlacementRegisterEvent e) {
+        e.register(ENDERMAN_BIANCO.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                EntityWhiteEnderman::puoiSpawnare, SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 }
