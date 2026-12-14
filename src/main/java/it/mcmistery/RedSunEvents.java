@@ -45,18 +45,18 @@ public class RedSunEvents {
     private static String chiama(MinecraftServer server) {
         ServerLevel w = server.overworld();
         LunarData d = LunarData.sole(server);
-        if (LunarData.get(server).stato != LunarData.ASSENTE) return "C'e' Lunar: Red Sun non puo' arrivare";
-        if (d.stato == LunarData.IN_CIELO) return "Red Sun e' gia' in cielo";
-        if (d.stato == LunarData.IN_ATTESA) return "Red Sun sta gia' aspettando l'alba";
+        if (LunarData.get(server).stato != LunarData.ASSENTE) return "mcmistery.cmd.redsun.blocked";
+        if (d.stato == LunarData.IN_CIELO) return "mcmistery.cmd.redsun.already";
+        if (d.stato == LunarData.IN_ATTESA) return "mcmistery.cmd.redsun.waiting";
         // solo la primissima volta aspetta l'alba; poi arriva subito
         if (!d.giaVenuto && giorno(w)) {
             d.stato = LunarData.IN_ATTESA;
             d.vistoGiorno = false;
             d.setDirty();
-            return "E' gia' giorno: Red Sun arrivera' alla prossima alba";
+            return "mcmistery.cmd.redsun.day";
         }
         compari(server);
-        return "Red Sun sta sorgendo";
+        return "mcmistery.cmd.redsun.rising";
     }
 
     private static void compari(MinecraftServer server) {
@@ -173,12 +173,12 @@ public class RedSunEvents {
                 .then(Commands.literal("reset").executes(c -> {
                     sparisci(c.getSource().getServer());
                     LunarData.sole(c.getSource().getServer()).giaVenuto = false;
-                    return rispondi(c, "Red Sun azzerato: la prossima e' di nuovo la prima volta");
+                    return rispondi(c, "mcmistery.cmd.redsun.reset");
                 })));
     }
 
     private static int rispondi(CommandContext<CommandSourceStack> c, String testo) {
-        c.getSource().sendSuccess(() -> Component.literal(testo), false);
+        c.getSource().sendSuccess(() -> Component.translatable(testo), false);
         return 1;
     }
 }

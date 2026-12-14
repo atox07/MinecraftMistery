@@ -13,20 +13,20 @@ public class ModalitaScreen extends Screen {
     private final Screen creaMondo;
 
     public ModalitaScreen(Screen creaMondo) {
-        super(Component.literal("McMistery: scegli la modalit\u00e0"));
+        super(Component.translatable("mcmistery.menu.title"));
         this.creaMondo = creaMondo;
     }
 
     @Override
     protected void init() {
         int x = width / 2 - 100, y = height / 2 - 34;
-        addRenderableWidget(Button.builder(Component.literal("Standard Mode"), b -> {
+        addRenderableWidget(Button.builder(Component.translatable("mcmistery.menu.standard"), b -> {
             Impostazioni.inArrivo = null;
             minecraft.setScreen(creaMondo);
         }).bounds(x, y, 200, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Custom Mode"),
+        addRenderableWidget(Button.builder(Component.translatable("mcmistery.menu.custom"),
                 b -> minecraft.setScreen(new PersonalizzaScreen(this, creaMondo))).bounds(x, y + 24, 200, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Indietro"), b -> onClose())
+        addRenderableWidget(Button.builder(Component.translatable("mcmistery.menu.back"), b -> onClose())
                 .bounds(x, y + 58, 200, 20).build());
     }
 

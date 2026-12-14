@@ -22,7 +22,7 @@ public class PersonalizzaScreen extends Screen {
     private Elenco elenco;
 
     public PersonalizzaScreen(Screen indietro, Screen creaMondo) {
-        super(Component.literal("Custom Mode  (6 = standard, 20 = massimo)"));
+        super(Component.translatable("mcmistery.menu.custom_title"));
         this.indietro = indietro;
         this.creaMondo = creaMondo;
         for (String id : Impostazioni.VOCI.keySet()) {
@@ -36,14 +36,14 @@ public class PersonalizzaScreen extends Screen {
         elenco = new Elenco();
         addWidget(elenco);
         int y = height - 26;
-        addRenderableWidget(Button.builder(Component.literal("Indietro"), b -> onClose())
+        addRenderableWidget(Button.builder(Component.translatable("mcmistery.menu.back"), b -> onClose())
                 .bounds(width / 2 - 154, y, 100, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Ripristina"), b -> {
+        addRenderableWidget(Button.builder(Component.translatable("mcmistery.menu.reset"), b -> {
             livelli.replaceAll((k, v) -> Impostazioni.STANDARD);
             attive.replaceAll((k, v) -> true);
             rebuildWidgets();
         }).bounds(width / 2 - 50, y, 100, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Continua"), b -> {
+        addRenderableWidget(Button.builder(Component.translatable("mcmistery.menu.continue"), b -> {
             Map<String, Integer> scelte = new LinkedHashMap<String, Integer>();
             livelli.forEach((k, v) -> scelte.put(k, attive.get(k) ? v : 0));
             Impostazioni.inArrivo = scelte;
@@ -68,7 +68,7 @@ public class PersonalizzaScreen extends Screen {
         Elenco() {
             super(PersonalizzaScreen.this.minecraft, PersonalizzaScreen.this.width, PersonalizzaScreen.this.height,
                     32, PersonalizzaScreen.this.height - 34, 24);
-            Impostazioni.VOCI.forEach((id, nome) -> addEntry(new Riga(id, nome)));
+            Impostazioni.VOCI.keySet().forEach(id -> addEntry(new Riga(id)));
         }
 
         @Override
@@ -83,12 +83,12 @@ public class PersonalizzaScreen extends Screen {
     }
 
     private class Riga extends ContainerObjectSelectionList.Entry<Riga> {
-        private final String nome;
+        private final Component nome;
         private final Button interruttore;
         private final Cursore cursore;
 
-        Riga(String id, String nome) {
-            this.nome = nome;
+        Riga(String id) {
+            this.nome = Component.translatable("mcmistery.nome." + id);
             this.cursore = new Cursore(id);
             this.cursore.active = attive.get(id);
             this.interruttore = Button.builder(stato(attive.get(id)), b -> {
@@ -143,7 +143,8 @@ public class PersonalizzaScreen extends Screen {
         protected void updateMessage() {
             if (id == null) return;
             int l = livello();
-            setMessage(Component.literal("Livello " + l + (l == Impostazioni.STANDARD ? " (standard)" : "")));
+            setMessage(Component.translatable(l == Impostazioni.STANDARD
+                    ? "mcmistery.menu.level_standard" : "mcmistery.menu.level", l));
         }
 
         @Override

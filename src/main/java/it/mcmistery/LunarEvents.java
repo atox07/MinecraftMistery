@@ -54,16 +54,16 @@ public class LunarEvents {
     private static String chiama(MinecraftServer server) {
         ServerLevel w = server.overworld();
         LunarData d = LunarData.get(server);
-        if (LunarData.sole(server).stato != LunarData.ASSENTE) return "C'e' Red Sun: Lunar non puo' arrivare";
-        if (d.stato == LunarData.IN_CIELO) return "Lunar e' gia' in cielo";
-        if (d.stato == LunarData.IN_ATTESA) return "Lunar sta gia' aspettando il giorno dopo";
+        if (LunarData.sole(server).stato != LunarData.ASSENTE) return "mcmistery.cmd.lunar.blocked";
+        if (d.stato == LunarData.IN_CIELO) return "mcmistery.cmd.lunar.already";
+        if (d.stato == LunarData.IN_ATTESA) return "mcmistery.cmd.lunar.waiting";
         if (notte(w)) {
             d.stato = LunarData.IN_ATTESA;
             d.setDirty();
-            return "E' gia' notte: Lunar arrivera' il giorno dopo";
+            return "mcmistery.cmd.lunar.night";
         }
         compari(server);
-        return "Lunar sta arrivando";
+        return "mcmistery.cmd.lunar.coming";
     }
 
     private static void compari(MinecraftServer server) {
@@ -225,12 +225,12 @@ public class LunarEvents {
                     sparisci(c.getSource().getServer());
                     ServerPlayer p = c.getSource().getPlayer();
                     if (p != null) Util.persisted(p).remove("lunarCartello");
-                    return rispondi(c, "Lunar azzerato: il prossimo evento rimette il cartello");
+                    return rispondi(c, "mcmistery.cmd.lunar.reset");
                 })));
     }
 
     private static int rispondi(CommandContext<CommandSourceStack> c, String testo) {
-        c.getSource().sendSuccess(() -> Component.literal(testo), false);
+        c.getSource().sendSuccess(() -> Component.translatable(testo), false);
         return 1;
     }
 }
