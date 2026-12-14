@@ -37,6 +37,7 @@ public class ClientSetup {
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(McMistery.ENDERMAN_BIANCO.get(), ModRenderers.WhiteEndermanRenderer::new);
         e.registerEntityRenderer(McMistery.WITHER4.get(), ModRenderers.Wither4Renderer::new);
+        e.registerEntityRenderer(McMistery.GHOST_CREEPER.get(), ModRenderers.GhostCreeperRenderer::new);
         e.registerEntityRenderer(McMistery.BLOOD_CREEPER.get(), ModRenderers.BloodCreeperRenderer::new);
 
         e.registerEntityRenderer(McMistery.NULL.get(),
@@ -55,6 +56,8 @@ public class ClientSetup {
                 c -> new ModRenderers.Humanoid<it.mcmistery.EntityHerobrine>(c, x -> ModRenderers.tex("herobrine"), null, null));
         e.registerEntityRenderer(McMistery.ENTITY303.get(),
                 c -> new ModRenderers.Humanoid<it.mcmistery.EntityE303>(c, x -> ModRenderers.tex("entity303"), null, null));
+        e.registerEntityRenderer(McMistery.LAGTITY.get(),
+                c -> new ModRenderers.Humanoid<it.mcmistery.EntityLagtity>(c, x -> ModRenderers.tex("lagtity"), null, null));
         e.registerEntityRenderer(McMistery.LICK.get(),
                 c -> new ModRenderers.Humanoid<it.mcmistery.EntityLick>(c, x -> ModRenderers.tex("lick"), null, null));
         e.registerEntityRenderer(McMistery.ENTITY_M458.get(),

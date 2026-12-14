@@ -26,9 +26,11 @@ public class Impostazioni extends SavedData {
         VOCI.put("frostgirl", "FrostGirl");
         VOCI.put("negative", "Negative");
         VOCI.put("lick", "Lick");
+        VOCI.put("lagtity", "Lagtity");
         VOCI.put("redsteve", "Red Steve");
         VOCI.put("entity_m458", "M458 (GreenCube)");
         VOCI.put("blood_creeper", "Blood Creeper");
+        VOCI.put("ghost_creeper", "Ghost Creeper");
         VOCI.put("wither4", "Wither a 4 teste");
         VOCI.put("lunar", "Lunar");
         VOCI.put("redsun", "Red Sun");

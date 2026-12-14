@@ -78,6 +78,12 @@ public class McMistery {
     public static final RegistryObject<EntityType<EntityRedSteve>> REDSTEVE =
             mob("redsteve", EntityRedSteve::new, MobCategory.MISC, 0.6F, 1.8F, 8, false);
 
+    public static final RegistryObject<EntityType<EntityGhostCreeper>> GHOST_CREEPER =
+            mob("ghost_creeper", EntityGhostCreeper::new, MobCategory.MISC, 0.6F, 1.7F, 8, true);
+
+    public static final RegistryObject<EntityType<EntityLagtity>> LAGTITY =
+            mob("lagtity", EntityLagtity::new, MobCategory.MISC, 0.6F, 1.8F, 8, true);
+
     private static <T extends Mob> RegistryObject<EntityType<T>> mob(String nome, EntityType.EntityFactory<T> factory,
             MobCategory cat, float w, float h, int range, boolean fuoco) {
         return ENTITIES.register(nome, () -> {
@@ -162,6 +168,16 @@ public class McMistery {
         return InteractionResult.SUCCESS;
     });
 
+    public static final RegistryObject<Item> UOVO_GHOST_CREEPER = egg("uovo_ghost_creeper", BIANCO, VERDE, ctx -> {
+        spawn(GHOST_CREEPER, ctx);
+        return consuma(ctx);
+    });
+
+    public static final RegistryObject<Item> UOVO_LAGTITY = egg("uovo_lagtity", BIANCO, VERDE, ctx -> {
+        if (ctx.getPlayer() instanceof ServerPlayer sp && LagtityEvents.inizia(sp)) return consuma(ctx);
+        return InteractionResult.SUCCESS;
+    });
+
     private static RegistryObject<Item> egg(String nome, int c1, int c2, EggItem.Use use) {
         return ITEMS.register(nome, () -> new EggItem(c1, c2, use));
     }
@@ -222,6 +238,8 @@ public class McMistery {
         // creature "senza corpo": restano ferme, le muove il codice
         e.put(NULL.get(), Mob.createMobAttributes().build());
         e.put(ERROR.get(), Mob.createMobAttributes().build());
+        e.put(GHOST_CREEPER.get(), Mob.createMobAttributes().build());
+        e.put(LAGTITY.get(), Mob.createMobAttributes().build());
         e.put(BLOOD_CREEPER.get(), Mob.createMobAttributes().build());
         e.put(HEROBRINE.get(), Mob.createMobAttributes().build());
         e.put(ENTITY303.get(), Mob.createMobAttributes().build());

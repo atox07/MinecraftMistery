@@ -16,10 +16,15 @@ public final class ClientHooks {
     static volatile int rosso;
     static volatile int grabId;
     static volatile int grabTicks;
+    /** Lagtity: 0 = niente, 1 = bloccato a guardarlo, 2 = colpito. */
+    static volatile int lag;
     static final Set<Integer> skinRotte = ConcurrentHashMap.newKeySet();
 
     public static void crash(int tipo) {
-        if (tipo == 3) negativo = true;
+        if (tipo == 13) lag = 1;
+        else if (tipo == 14) lag = 2;
+        else if (tipo == 15) lag = 0;
+        else if (tipo == 3) negativo = true;
         else if (tipo == 12) negativo = false;
         else if (tipo == 7) messaggioTicks = 160;
         else if (tipo == 8) rosso = 1;

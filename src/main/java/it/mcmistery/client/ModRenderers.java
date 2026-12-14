@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import it.mcmistery.EntityBloodCreeper;
 import it.mcmistery.EntityError;
+import it.mcmistery.EntityGhostCreeper;
 import it.mcmistery.EntityRedSteve;
 import it.mcmistery.EntityWhiteEnderman;
 import it.mcmistery.EntityWither4;
@@ -238,6 +239,25 @@ public final class ModRenderers {
         @Override
         public ResourceLocation getTextureLocation(EntityBloodCreeper e) {
             return tex("bloodcreeper");
+        }
+    }
+
+    // ------------------------------------------------------------------ creeper fantasma
+
+    public static class GhostCreeperRenderer extends MobRenderer<EntityGhostCreeper, CreeperModel<EntityGhostCreeper>> {
+        public GhostCreeperRenderer(EntityRendererProvider.Context ctx) {
+            super(ctx, new CreeperModel<EntityGhostCreeper>(ctx.bakeLayer(ModelLayers.CREEPER)), 0.0F); // senza ombra
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(EntityGhostCreeper e) {
+            return tex("ghost_creeper");
+        }
+
+        /** Rispetta la trasparenza della skin. */
+        @Override
+        protected RenderType getRenderType(EntityGhostCreeper e, boolean visibile, boolean trasparente, boolean bagliore) {
+            return RenderType.entityTranslucent(getTextureLocation(e));
         }
     }
 

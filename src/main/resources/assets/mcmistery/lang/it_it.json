@@ -78,5 +78,19 @@
   "mcmistery.cmd.redsun.waiting": "Red Sun sta gi\u00e0 aspettando l'alba",
   "mcmistery.cmd.redsun.day": "\u00c8 gi\u00e0 giorno: Red Sun arriver\u00e0 alla prossima alba",
   "mcmistery.cmd.redsun.rising": "Red Sun sta sorgendo",
-  "mcmistery.cmd.redsun.reset": "Red Sun azzerato: la prossima \u00e8 di nuovo la prima volta"
+  "mcmistery.cmd.redsun.reset": "Red Sun azzerato: la prossima \u00e8 di nuovo la prima volta",
+  "entity.mcmistery.ghost_creeper": "Creeper Fantasma",
+  "mcmistery.nome.ghost_creeper": "Creeper Fantasma",
+  "item.mcmistery.uovo_ghost_creeper": "Uovo di Creeper Fantasma",
+  "death.attack.mcmistery_fantasma": "\u00a74%1$s \u00e8 stato attraversato dal Creeper Fantasma",
+  "death.attack.mcmistery_fantasma.player": "\u00a74%1$s \u00e8 stato attraversato dal Creeper Fantasma",
+  "entity.mcmistery.lagtity": "Lagtity",
+  "mcmistery.nome.lagtity": "Lagtity",
+  "item.mcmistery.uovo_lagtity": "Uovo di Lagtity",
+  "mcmistery.wither.avviso": "MASTER WITHER SI STA FORMANDO... EVOCALO E FALLO FUORI, O VERRAI UCCISO.",
+  "mcmistery.wither.promemoria": "IL TEMPO STA PER SCADERE. MASTER WITHER STA ARRIVANDO PER TE.",
+  "mcmistery.wither.salvo": "Master Wither \u00e8 stato sconfitto. Sei salvo.",
+  "mcmistery.wither.mappa": "Il totem di Master Wither",
+  "death.attack.mcmistery_masterwither": "\u00a74%1$s \u00e8 stato ucciso da Master Wither",
+  "death.attack.mcmistery_masterwither.player": "\u00a74%1$s \u00e8 stato ucciso da Master Wither"
 }

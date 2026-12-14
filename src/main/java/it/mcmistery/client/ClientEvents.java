@@ -55,6 +55,7 @@ public class ClientEvents {
             ClientHooks.rosso = 0;
             ClientHooks.negativo = false;
             ClientHooks.grabTicks = 0;
+            ClientHooks.lag = 0;
             ClientHooks.skinRotte.clear();
         }
         if (ClientHooks.messaggioTicks > 0) ClientHooks.messaggioTicks--;
@@ -63,6 +64,23 @@ public class ClientEvents {
 
         richieste(mc);
         afferrato(mc);
+        lagtity(mc);
+    }
+
+    private static void lagtity(Minecraft mc) {
+        if (mc.level == null || mc.player == null) return;
+        LagScreen attuale = mc.screen instanceof LagScreen l ? l : null;
+        if (ClientHooks.lag == 0) {
+            // se la sequenza del colpo e' partita, la si lascia finire
+            if (attuale != null && !attuale.inSequenza()) mc.setScreen(null);
+            return;
+        }
+        if (!mc.player.isAlive()) return;
+        if (attuale == null) {
+            attuale = new LagScreen();
+            mc.setScreen(attuale);
+        }
+        if (ClientHooks.lag == 2) attuale.colpito();
     }
 
     private static Screen kick(int tipo) {

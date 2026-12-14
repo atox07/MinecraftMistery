@@ -78,5 +78,19 @@
   "mcmistery.cmd.redsun.waiting": "Red Sun is already waiting for dawn",
   "mcmistery.cmd.redsun.day": "It's already day: Red Sun will come at the next dawn",
   "mcmistery.cmd.redsun.rising": "Red Sun is rising",
-  "mcmistery.cmd.redsun.reset": "Red Sun reset: the next one counts as the first time again"
+  "mcmistery.cmd.redsun.reset": "Red Sun reset: the next one counts as the first time again",
+  "entity.mcmistery.ghost_creeper": "Ghost Creeper",
+  "mcmistery.nome.ghost_creeper": "Ghost Creeper",
+  "item.mcmistery.uovo_ghost_creeper": "Ghost Creeper Spawn Egg",
+  "death.attack.mcmistery_fantasma": "\u00a74%1$s was passed through by the Ghost Creeper",
+  "death.attack.mcmistery_fantasma.player": "\u00a74%1$s was passed through by the Ghost Creeper",
+  "entity.mcmistery.lagtity": "Lagtity",
+  "mcmistery.nome.lagtity": "Lagtity",
+  "item.mcmistery.uovo_lagtity": "Lagtity Spawn Egg",
+  "mcmistery.wither.avviso": "MASTER WITHER IS FORMING... SUMMON HIM AND TAKE HIM DOWN, OR YOU WILL BE KILLED.",
+  "mcmistery.wither.promemoria": "TIME IS RUNNING OUT. MASTER WITHER IS COMING FOR YOU.",
+  "mcmistery.wither.salvo": "Master Wither has been defeated. You are safe.",
+  "mcmistery.wither.mappa": "Master Wither totem",
+  "death.attack.mcmistery_masterwither": "\u00a74%1$s was killed by Master Wither",
+  "death.attack.mcmistery_masterwither.player": "\u00a74%1$s was killed by Master Wither"
 }
