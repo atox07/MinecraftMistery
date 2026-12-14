@@ -26,7 +26,7 @@ public class Totem {
         Level w = event.getLevel();
         if (w.isClientSide || event.getHand() != InteractionHand.MAIN_HAND) return;
         ItemStack mano = event.getItemStack();
-        if (!mano.is(Items.WITHER_SKELETON_SKULL)) return;
+        if (!mano.is(Items.WITHER_SKELETON_SKULL) || !Impostazioni.attiva(w.getServer(), "wither4")) return;
         Direction f = event.getFace();
         if (f == null || f == Direction.DOWN) return;
         BlockPos p = event.getPos().relative(f);

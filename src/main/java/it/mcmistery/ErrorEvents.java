@@ -77,7 +77,7 @@ public class ErrorEvents {
         }
         if (p.tickCount % 20 != 0 || p.level().dimension() != Level.OVERWORLD || p.getAbilities().instabuild
                 || p.getPersistentData().getInt("mcmisteryTunnel") == 2) return;
-        if (rand.nextInt(d.getBoolean("errorVisto") ? DOPO : PRIMA_VOLTA) == 0) appari(p);
+        if (Impostazioni.caso(rand.nextDouble(), p.server, "error", d.getBoolean("errorVisto") ? DOPO : PRIMA_VOLTA)) appari(p);
     }
 
     // ---------- glitch del mondo (solo per il giocatore colpito, niente viene davvero modificato) ----------

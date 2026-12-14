@@ -54,7 +54,7 @@ public class EntityWhiteEnderman extends Monster {
         boolean end = l.getLevel().dimension() == Level.END;
         // nell'End e' un po' meno raro, ma ne esiste al massimo uno tra tutti gli altri Enderman
         if (end && Util.present(l.getLevel(), EntityWhiteEnderman.class)) return false;
-        return rand.nextInt(end ? 4 : 10) == 0 && !l.getBiome(pos).is(Biomes.MUSHROOM_FIELDS)
+        return Impostazioni.caso(rand.nextDouble(), l.getLevel().getServer(), "enderman_bianco", end ? 4 : 10) && !l.getBiome(pos).is(Biomes.MUSHROOM_FIELDS)
                 && Monster.checkMonsterSpawnRules(t, l, r, pos, rand);
     }
 

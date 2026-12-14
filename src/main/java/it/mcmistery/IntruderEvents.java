@@ -27,18 +27,19 @@ public class IntruderEvents {
         Level w = p.level();
         UUID id = p.getUUID();
         Integer t = battito.get(id);
-        if (w.dimension() != Level.OVERWORLD || !p.isAlive() || p.getAbilities().instabuild) {
+        if (w.dimension() != Level.OVERWORLD || !p.isAlive() || p.getAbilities().instabuild
+                || !Impostazioni.attiva(p.server, "intruder")) {
             battito.remove(id);
             return;
         }
         if (t == null) {
             if (p.tickCount % 20 != 0) return;
             Integer secondi = attesa.get(id);
-            if (secondi == null) secondi = MIN_SECONDI + rand.nextInt(MAX_SECONDI - MIN_SECONDI + 1);
+            if (secondi == null) secondi = pausa(p);
             if (--secondi > 0) {
                 attesa.put(id, secondi);
             } else if (!Util.present(w, EntityIntruder.class)) {
-                attesa.put(id, MIN_SECONDI + rand.nextInt(MAX_SECONDI - MIN_SECONDI + 1));
+                attesa.put(id, pausa(p));
                 battito.put(id, 0);
             } else {
                 attesa.put(id, 60);
@@ -54,6 +55,11 @@ public class IntruderEvents {
         }
         battito.remove(id);
         appari(p);
+    }
+
+    private static int pausa(ServerPlayer p) {
+        int base = MIN_SECONDI + rand.nextInt(MAX_SECONDI - MIN_SECONDI + 1);
+        return (int) (base / Impostazioni.frequenza(p.server, "intruder"));
     }
 
     private static void appari(ServerPlayer p) {

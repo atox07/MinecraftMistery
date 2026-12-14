@@ -27,7 +27,7 @@ public class FrostEvents {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
         if (p.tickCount % 20 != 0 || p.level().dimension() != Level.OVERWORLD || !p.isAlive()
                 || p.getPersistentData().getInt("mcmisteryTunnel") == 2
-                || rand.nextInt(PROBABILITA) != 0 || Util.present(p.level(), EntityFrostGirl.class)) return;
+                || !Impostazioni.caso(rand.nextDouble(), p.server, "frostgirl", PROBABILITA) || Util.present(p.level(), EntityFrostGirl.class)) return;
         double rad = Math.toRadians(p.getYRot());
         int x = Mth.floor(p.getX() - Math.sin(rad) * 6);
         int z = Mth.floor(p.getZ() + Math.cos(rad) * 6);

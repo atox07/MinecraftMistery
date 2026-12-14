@@ -111,7 +111,7 @@ public class RedSunEvents {
         ServerLevel w = server.overworld();
         LunarData d = LunarData.sole(server);
         if (d.stato == LunarData.ASSENTE) {
-            if (!w.players().isEmpty() && rand.nextInt(PROBABILITA) == 0) chiama(server);
+            if (!w.players().isEmpty() && Impostazioni.caso(rand.nextDouble(), server, "redsun", PROBABILITA)) chiama(server);
         } else if (!giorno(w)) {
             if (!d.vistoGiorno) {
                 d.vistoGiorno = true;
@@ -148,7 +148,7 @@ public class RedSunEvents {
 
     /** Esplosione con fuoco; con mobGriefing spento non tocca il terreno. */
     private static void bomba(Level w, double x, double y, double z, float forza) {
-        w.explode(null, x, y, z, forza, Util.griefing(w), Level.ExplosionInteraction.MOB);
+        w.explode(null, x, y, z, forza * (float) Math.sqrt(Impostazioni.forza(w.getServer(), "redsun")), Util.griefing(w), Level.ExplosionInteraction.MOB);
     }
 
     @SubscribeEvent

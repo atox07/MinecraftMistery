@@ -36,7 +36,7 @@ public class EntityError extends Mob {
             discard();
             return;
         }
-        if (vita % 12 == 0) teletrasportaVerso(p);
+        if (vita % (12 - (int) (6 * Impostazioni.extra(level().getServer(), "error"))) == 0) teletrasportaVerso(p);
     }
 
     /**

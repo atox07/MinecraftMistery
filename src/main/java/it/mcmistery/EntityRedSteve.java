@@ -123,7 +123,7 @@ public class EntityRedSteve extends PathfinderMob {
             discard();
             return;
         }
-        double passo = Util.CORSA / 20.0D; // veloce come un giocatore che corre, passa attraverso tutto
+        double passo = Util.CORSA / 20.0D * (1.0D + 0.5D * Impostazioni.extra(level().getServer(), "redsteve")); // veloce come un giocatore che corre, passa attraverso tutto
         setPos(getX() + dx / d * passo, getY() + dy / d * passo, getZ() + dz / d * passo);
     }
 

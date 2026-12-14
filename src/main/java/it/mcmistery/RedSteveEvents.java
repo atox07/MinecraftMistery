@@ -48,7 +48,7 @@ public class RedSteveEvents {
     public static void onDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getTo() != Level.NETHER || !(event.getEntity() instanceof ServerPlayer p)) return;
         CompoundTag d = Util.persisted(p);
-        if (d.getInt("rsNether") == 1) return;
+        if (d.getInt("rsNether") == 1 || !Impostazioni.attiva(p.server, "redsteve")) return;
         d.putInt("rsNether", 1);
         portaleGemello(p);
         // la casetta di cobblestone compare sempre, a 20 blocchi, nel Nether

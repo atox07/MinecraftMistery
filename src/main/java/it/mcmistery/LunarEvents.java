@@ -128,7 +128,7 @@ public class LunarEvents {
         ServerLevel w = server.overworld();
         LunarData d = LunarData.get(server);
         if (d.stato == LunarData.ASSENTE) {
-            if (!w.players().isEmpty() && rand.nextInt(PROBABILITA) == 0) chiama(server);
+            if (!w.players().isEmpty() && Impostazioni.caso(rand.nextDouble(), server, "lunar", PROBABILITA)) chiama(server);
         } else if (d.stato == LunarData.IN_ATTESA) {
             long t = w.getDayTime() % 24000L;
             if (t >= 1000L && t < 12000L) compari(server); // e' arrivato il giorno dopo

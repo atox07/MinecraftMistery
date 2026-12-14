@@ -76,7 +76,7 @@ public class M458Events {
 
         if (s == null) {
             if (stato == 0) {
-                if (p.tickCount % 20 == 0 && rand.nextInt(PROBABILITA) == 0
+                if (p.tickCount % 20 == 0 && Impostazioni.caso(rand.nextDouble(), p.server, "entity_m458", PROBABILITA)
                         && p.getPersistentData().getInt("mcmisteryTunnel") != 2) inizia(p);
             } else if (stato >= 1 && stato <= 3 && p.tickCount > 60) {
                 scene.put(p.getUUID(), new Scena(stato));
@@ -146,7 +146,8 @@ public class M458Events {
         Level w = p.level();
         double x = p.getX() + (rand.nextDouble() - 0.5D) * 2 * raggio;
         double z = p.getZ() + (rand.nextDouble() - 0.5D) * 2 * raggio;
-        w.explode(null, x, p.getY() + rand.nextInt(3), z, forza, Level.ExplosionInteraction.MOB);
+        w.explode(null, x, p.getY() + rand.nextInt(3), z,
+                forza * (float) Math.sqrt(Impostazioni.forza(p.server, "entity_m458")), Level.ExplosionInteraction.MOB);
     }
 
     private static void fireball(ServerPlayer p, Scena s) {

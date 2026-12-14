@@ -33,7 +33,7 @@ public class LickEvents {
     @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
-        if (p.tickCount % 20 != 0 || !libero(p)) return;
+        if (p.tickCount % 20 != 0 || !libero(p) || !Impostazioni.attiva(p.server, "lick")) return;
         Integer t = arrivo.get(p.getUUID());
         if (t != null) {
             if (t <= 1) {
@@ -44,7 +44,7 @@ public class LickEvents {
             }
             return;
         }
-        if (rand.nextInt(SEGNO) != 0) return;
+        if (!Impostazioni.caso(rand.nextDouble(), p.server, "lick", SEGNO)) return;
         segno(p, rand.nextInt(CROCE) == 0);
         cartelliVuoti(p);
         if (rand.nextInt(APPARE) == 0 && !Util.present(p.level(), EntityLick.class)) {

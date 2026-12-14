@@ -26,7 +26,9 @@ public class BloodEvents {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
         if (p.tickCount % 20 != 0 || p.level().dimension() != Level.OVERWORLD || !p.isAlive()
                 || Util.persisted(p).getBoolean("sangueUsato")
-                || Math.max(Math.abs(p.getX()), Math.abs(p.getZ())) <= LIMITE) return;
+                || !Impostazioni.attiva(p.server, "blood_creeper")
+                || Math.max(Math.abs(p.getX()), Math.abs(p.getZ()))
+                        <= LIMITE / Impostazioni.frequenza(p.server, "blood_creeper")) return;
         Level w = p.level();
         if (Util.present(w, EntityBloodCreeper.class)) return;
         double rad = Math.toRadians(p.getYRot());

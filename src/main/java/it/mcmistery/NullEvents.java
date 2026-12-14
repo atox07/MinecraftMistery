@@ -136,11 +136,12 @@ public class NullEvents {
             p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0, true, false));
         }
 
+        if (!Impostazioni.attiva(p.server, "null")) return;
         if (p.tickCount % 200 == 0) alteraVillaggio(p);
-        if (rand.nextInt(TRAPPOLA) == 0) trappola(p);
-        if (rand.nextInt(APPARIZIONE) == 0) appari(p);
-        if (rand.nextInt(TRACCIA) == 0) traccia(p);
-        if (rand.nextInt(ZONA_NERA) == 0) zonaNera(p);
+        if (Impostazioni.caso(rand.nextDouble(), p.server, "null", TRAPPOLA)) trappola(p);
+        if (Impostazioni.caso(rand.nextDouble(), p.server, "null", APPARIZIONE)) appari(p);
+        if (Impostazioni.caso(rand.nextDouble(), p.server, "null", TRACCIA)) traccia(p);
+        if (Impostazioni.caso(rand.nextDouble(), p.server, "null", ZONA_NERA)) zonaNera(p);
     }
 
     private static void appari(ServerPlayer p) {

@@ -18,7 +18,7 @@ public class E303Events {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
         if (p.tickCount % 20 != 0 || p.level().dimension() != Level.OVERWORLD || !p.isAlive()
                 || p.getPersistentData().getInt("mcmisteryTunnel") == 2
-                || rand.nextInt(PROBABILITA) != 0) return;
+                || !Impostazioni.caso(rand.nextDouble(), p.server, "entity303", PROBABILITA)) return;
         if (Util.present(p.level(), EntityE303.class)) return;
         spawna(p);
     }

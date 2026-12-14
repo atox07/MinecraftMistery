@@ -33,7 +33,7 @@ public class NegativeEvents {
         if (t == null) {
             // dopo averlo ucciso puo' tornare molto prima (circa 8 minuti), e con rabbia
             boolean vendetta = Util.persisted(p).getBoolean("negVendetta");
-            if (p.tickCount % 20 == 0 && rand.nextInt(vendetta ? VENDETTA : PROBABILITA) == 0
+            if (p.tickCount % 20 == 0 && Impostazioni.caso(rand.nextDouble(), p.server, "negative", vendetta ? VENDETTA : PROBABILITA)
                     && !Util.present(w, EntityNegative.class)) {
                 preludio.put(id, 0);
                 if (vendetta) {
